@@ -25,6 +25,15 @@ class ConfigurarIndicesMongoDB extends Command
                 ],
             ],
             [
+                'coleccion' => 'usuarios',
+                'campos' => ['email' => 1],
+                'opciones' => [
+                    'name' => 'usuarios_email_sin_mayusculas',
+                    'unique' => true,
+                    'collation' => ['locale' => 'en', 'strength' => 2],
+                ],
+            ],
+            [
                 'coleccion' => 'roles',
                 'campos' => ['nombre_rol' => 1],
                 'opciones' => [
@@ -78,7 +87,7 @@ class ConfigurarIndicesMongoDB extends Command
                     "No se pudo configurar {$nombre} en {$coleccion}."
                 );
 
-                $this->error($error->getMessage());
+                report($error);
 
                 return self::FAILURE;
             }

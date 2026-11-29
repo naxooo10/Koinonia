@@ -60,7 +60,8 @@ class MaterialEstudioController extends Controller
                     $material->fecha_subida ?? null
                 ),
                 'archivo_disponible' => $this->rutaValida($ruta)
-                    && Storage::disk('local')->exists($ruta),
+                    && ($this->discoDelMaterial($material) !== 'local'
+                        || Storage::disk('local')->exists($ruta)),
             ];
         });
 
@@ -89,8 +90,8 @@ class MaterialEstudioController extends Controller
 
         $datos = $request->validate($this->reglas(true));
 
-        $ruta = $request->file('archivo')
-            ->store('materiales_estudio', 'local');
+        $disco = config('etapa3.materials_disk');
+        $ruta = $request->file('archivo')->store('materiales_estudio', $disco);
 
         abort_if(
             $ruta === false,
@@ -106,6 +107,7 @@ class MaterialEstudioController extends Controller
                     'titulo' => $datos['titulo'],
                     'categoria' => $datos['categoria'],
                     'url_archivo' => $ruta,
+                    'disco_archivo' => $disco,
                     'fecha_subida' => new UTCDateTime(
                         new DateTimeImmutable(
                             'now',
@@ -116,7 +118,7 @@ class MaterialEstudioController extends Controller
                         ->getAuthIdentifier(),
                 ]);
         } catch (Throwable $error) {
-            Storage::disk('local')->delete($ruta);
+            $this->limpiarSiNoReferenciado($disco, $ruta);
 
             throw $error;
         }
@@ -139,7 +141,6 @@ class MaterialEstudioController extends Controller
     {
         $this->exigirAdministrador($request);
 
-
         $material = $this->obtenerMaterial($id);
         $datos = $request->validate($this->reglas(false));
 
@@ -149,10 +150,11 @@ class MaterialEstudioController extends Controller
         ];
 
         $rutaNueva = null;
+        $discoNuevo = config('etapa3.materials_disk');
 
         if ($request->hasFile('archivo')) {
             $rutaNueva = $request->file('archivo')
-                ->store('materiales_estudio', 'local');
+                ->store('materiales_estudio', $discoNuevo);
 
             abort_if(
                 $rutaNueva === false,
@@ -161,27 +163,35 @@ class MaterialEstudioController extends Controller
             );
 
             $cambios['url_archivo'] = $rutaNueva;
+            $cambios['disco_archivo'] = $discoNuevo;
+        }
+
+        $consulta = DB::connection('mongodb')->table('materiales_estudio')->where('_id', $id);
+        $rutaAnterior = (string) ($material->url_archivo ?? '');
+
+        if ($rutaNueva !== null) {
+            $consulta->where('url_archivo', $material->url_archivo ?? null);
+            $consulta->where('disco_archivo', $material->disco_archivo ?? null);
         }
 
         try {
-            DB::connection('mongodb')
-                ->table('materiales_estudio')
-                ->where('_id', $id)
-                ->update($cambios);
+            $actualizados = $consulta->update($cambios);
         } catch (Throwable $error) {
             if ($rutaNueva !== null) {
-                Storage::disk('local')->delete($rutaNueva);
+                $this->limpiarSiNoReferenciado($discoNuevo, $rutaNueva);
             }
 
             throw $error;
         }
 
-        if ($rutaNueva !== null) {
-            $rutaAnterior = (string) ($material->url_archivo ?? '');
+        if ($rutaNueva !== null && $actualizados === 0) {
+            $this->eliminarArchivo($discoNuevo, $rutaNueva);
 
-            if ($this->rutaValida($rutaAnterior)) {
-                Storage::disk('local')->delete($rutaAnterior);
-            }
+            return redirect('/materiales')->with('error', 'El material cambió durante la edición. Vuelve a abrirlo.');
+        }
+
+        if ($rutaNueva !== null) {
+            $this->eliminarArchivo($this->discoDelMaterial($material), $rutaAnterior);
         }
 
         return redirect('/materiales')
@@ -195,9 +205,11 @@ class MaterialEstudioController extends Controller
         $material = $this->obtenerMaterial($id);
         $ruta = (string) ($material->url_archivo ?? '');
 
+        $disco = $this->discoDelMaterial($material);
+        $archivos = Storage::disk($disco);
+
         abort_unless(
-            $this->rutaValida($ruta)
-                && Storage::disk('local')->exists($ruta),
+            $this->rutaValida($ruta) && $archivos->exists($ruta),
             404,
             'El archivo no está disponible. Solicita al administrador que lo vuelva a subir.'
         );
@@ -205,9 +217,18 @@ class MaterialEstudioController extends Controller
         $extension = pathinfo($ruta, PATHINFO_EXTENSION);
         $nombre = Str::slug($material->titulo) ?: 'material';
 
-        return Storage::disk('local')->download(
+        $nombreArchivo = $nombre.'.'.$extension;
+
+        if ($disco === 'r2') {
+            return redirect()->away($archivos->temporaryUrl($ruta, now()->addMinutes(3), [
+                'ResponseContentDisposition' => 'attachment; filename="'.$nombreArchivo.'"',
+                'ResponseContentType' => 'application/octet-stream',
+            ]), 302, ['Cache-Control' => 'private, no-store']);
+        }
+
+        return $archivos->download(
             $ruta,
-            $nombre . '.' . $extension,
+            $nombreArchivo,
             ['X-Content-Type-Options' => 'nosniff']
         );
     }
@@ -218,19 +239,52 @@ class MaterialEstudioController extends Controller
 
         $material = $this->obtenerMaterial($id);
 
-        DB::connection('mongodb')
+        $eliminados = DB::connection('mongodb')
             ->table('materiales_estudio')
             ->where('_id', $id)
+            ->where('url_archivo', $material->url_archivo ?? null)
+            ->where('disco_archivo', $material->disco_archivo ?? null)
             ->delete();
 
-        $ruta = (string) ($material->url_archivo ?? '');
-
-        if ($this->rutaValida($ruta)) {
-            Storage::disk('local')->delete($ruta);
+        if ($eliminados === 0) {
+            return redirect('/materiales')->with('error', 'El material cambió antes de eliminarlo. Vuelve a abrirlo.');
         }
+
+        $this->eliminarArchivo($this->discoDelMaterial($material), (string) ($material->url_archivo ?? ''));
 
         return redirect('/materiales')
             ->with('exito', 'El material se eliminó correctamente.');
+    }
+
+    private function discoDelMaterial(object $material): string
+    {
+        return ($material->disco_archivo ?? null) === 'r2' ? 'r2' : 'local';
+    }
+
+    private function limpiarSiNoReferenciado(string $disco, string $ruta): void
+    {
+        try {
+            if (! DB::connection('mongodb')->table('materiales_estudio')->where('url_archivo', $ruta)->exists()) {
+                $this->eliminarArchivo($disco, $ruta);
+            }
+        } catch (Throwable $error) {
+            report($error);
+        }
+    }
+
+    private function eliminarArchivo(string $disco, string $ruta): void
+    {
+        if (! $this->rutaValida($ruta)) {
+            return;
+        }
+
+        try {
+            if (! Storage::disk($disco)->delete($ruta)) {
+                logger()->warning('No se pudo limpiar un archivo de materiales.');
+            }
+        } catch (Throwable $error) {
+            report($error);
+        }
     }
 
     private function obtenerRol(Request $request): string
@@ -248,7 +302,7 @@ class MaterialEstudioController extends Controller
         $nombreRol = $rol->nombre_rol ?? '';
 
         abort_unless(
-            in_array($nombreRol, ['Administrador', 'Líder'], true),
+            in_array($nombreRol, ['Administrador', 'Líder', 'Participante'], true),
             403,
             'No tienes permiso para acceder a los materiales de estudio.'
         );
@@ -285,8 +339,8 @@ class MaterialEstudioController extends Controller
             'archivo' => [
                 $archivoObligatorio ? 'required' : 'nullable',
                 'file',
-                'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt',
-                'max:10240',
+                'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,mp3',
+                'max:30720',
             ],
         ];
     }

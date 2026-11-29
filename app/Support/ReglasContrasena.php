@@ -17,7 +17,13 @@ class ReglasContrasena
     public static function reglas(): array
     {
         return [
+            'bail',
             'string',
+            function (string $attribute, mixed $value, \Closure $fail): void {
+                if (strlen($value) > 72) {
+                    $fail('La contraseña es demasiado larga. Usa una más corta.');
+                }
+            },
             'min:' . self::LARGO_MINIMO,
             'max:200',
             'regex:/\pL/u',

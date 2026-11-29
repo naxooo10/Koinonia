@@ -55,7 +55,7 @@ Mi perfil
                         type="text"
                         maxlength="100"
                         autocomplete="name"
-                        value="{{ old('nombre', $perfil->nombre) }}"
+                        value="{{ \App\Support\CamposFormulario::texto('nombre', $perfil->nombre) }}"
                         required
                     >
                 </div>
@@ -63,7 +63,7 @@ Mi perfil
                 <div class="campo">
                     <label for="email">Correo *</label>
                     <p id="ayuda-email" class="ayuda">
-                        Es el correo con el que inicias sesión.
+                        {{ config('etapa3.email_login') ? 'Para cambiar el correo de acceso, contacta con la administración.' : 'Es el correo con el que inicias sesión.' }}
                     </p>
                     <input
                         id="email"
@@ -71,8 +71,9 @@ Mi perfil
                         type="email"
                         maxlength="100"
                         autocomplete="email"
+                        @readonly(config('etapa3.email_login'))
                         aria-describedby="ayuda-email"
-                        value="{{ old('email', $perfil->email) }}"
+                        value="{{ \App\Support\CamposFormulario::texto('email', $perfil->email) }}"
                         required
                     >
                 </div>
@@ -83,6 +84,7 @@ Mi perfil
             </fieldset>
         </form>
 
+        @unless(config('etapa3.email_login'))
         <form method="POST" action="/perfil/contrasena">
             @csrf
             @method('PATCH')
@@ -137,6 +139,19 @@ Mi perfil
                 <div class="acciones">
                     <button type="submit">Cambiar contraseña</button>
                 </div>
+            </fieldset>
+        </form>
+
+        @endunless
+
+        <form method="POST" action="/incidencias">
+            @csrf
+            <fieldset>
+                <legend>Reportar un problema</legend>
+                <label for="detalle">¿Qué ocurrió?</label>
+                <textarea id="detalle" name="detalle" minlength="10" maxlength="2000" required>{{ \App\Support\CamposFormulario::texto('detalle') }}</textarea>
+                <p class="ayuda">Describe en qué pantalla ocurrió y qué intentabas hacer. La administración leerá tu mensaje. Omite claves y códigos.</p>
+                <button type="submit">Enviar reporte</button>
             </fieldset>
         </form>
 

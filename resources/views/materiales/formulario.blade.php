@@ -41,7 +41,7 @@
                 name="titulo"
                 type="text"
                 maxlength="150"
-                value="{{ old('titulo', $material->titulo ?? '') }}"
+                value="{{ \App\Support\CamposFormulario::texto('titulo', $material->titulo ?? '') }}"
                 required
             >
         </div>
@@ -55,7 +55,7 @@
                 type="text"
                 maxlength="100"
                 placeholder="Por ejemplo: Formación"
-                value="{{ old('categoria', $material->categoria ?? '') }}"
+                value="{{ \App\Support\CamposFormulario::texto('categoria', $material->categoria ?? '') }}"
                 required
             >
         </div>
@@ -69,14 +69,14 @@
                 id="archivo"
                 name="archivo"
                 type="file"
-                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.mp3"
                 aria-describedby="ayuda-archivo"
                 @required(! $material)
             >
 
             <p class="ayuda" id="ayuda-archivo">
-                Formatos: PDF, Word, PowerPoint, Excel o TXT.
-                Tamaño máximo permitido por la aplicación: 10 MB.
+                Formatos: PDF, Word, PowerPoint, Excel, TXT o audio MP3.
+                Tamaño máximo permitido por la aplicación: 30 MiB.
             </p>
 
             @if ($material)

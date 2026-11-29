@@ -20,7 +20,6 @@ class AccesoTest extends TestCase
             '/panel/casas',
             '/panel/usuarios',
             '/panel/reuniones',
-            '/panel/consultas',
             '/casas',
             '/usuarios',
             '/reuniones',
@@ -42,10 +41,6 @@ class AccesoTest extends TestCase
             '/casas',
             '/usuarios',
             '/informes/reuniones',
-            '/etapa1/consultas/1',
-            '/etapa1/consultas/2',
-            '/etapa1/consultas/3',
-            '/etapa1/consultas/4',
         ];
 
         foreach ($rutas as $ruta) {

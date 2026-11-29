@@ -2,8 +2,6 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CasaIglesiaController;
-use App\Http\Controllers\ConsultaEtapa1Controller;
-use App\Http\Controllers\EjerciciosSqlController;
 use App\Http\Controllers\EventoController;
 use App\Http\Controllers\InformeReunionController;
 use App\Http\Controllers\MaterialEstudioController;
@@ -13,20 +11,14 @@ use App\Http\Controllers\RegistroController;
 use App\Http\Controllers\ReunionController;
 use App\Http\Controllers\RolController;
 use App\Http\Controllers\UsuarioController;
-use Illuminate\Support\Facades\DB;
+
 use Illuminate\Support\Facades\Route;
+
+Route::pattern('id', '[1-9][0-9]{0,17}');
 
 Route::get('/', fn () => redirect('/login'));
 
-Route::get('/salud', function () {
-    DB::connection('mongodb')
-        ->table('roles')
-        ->first();
-
-    return response()->json([
-        'estado' => 'disponible',
-    ]);
-});
+Route::get('/salud', \App\Http\Controllers\HealthController::class);
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])
@@ -35,6 +27,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:5,1');
 
+    Route::post('/login/codigo', [AuthController::class, 'solicitarCodigo'])
+        ->middleware('throttle:8,10');
+
+    Route::post('/login/verificar', [AuthController::class, 'verificarCodigo'])
+        ->middleware('throttle:15,10');
+
     Route::get('/registro', [RegistroController::class, 'show'])
         ->name('registro');
 
@@ -42,10 +40,10 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:5,1');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout'])
-        ->name('logout');
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')->name('logout');
 
+Route::middleware(['auth', 'sesion.jwt'])->group(function () {
     Route::middleware('rol:Administrador,Líder,Participante')
         ->group(function () {
             Route::get('/panel', [
@@ -57,6 +55,19 @@ Route::middleware('auth')->group(function () {
                 EventoController::class,
                 'index',
             ]);
+
+            Route::get('/materiales', [
+                MaterialEstudioController::class,
+                'index',
+            ]);
+
+            Route::get('/materiales/{id}/descargar', [
+                MaterialEstudioController::class,
+                'download',
+            ]);
+
+            Route::post('/incidencias', [\App\Http\Controllers\IncidenciaController::class, 'store'])
+                ->middleware('throttle:5,10');
 
             Route::get('/perfil', [
                 PerfilController::class,
@@ -88,34 +99,27 @@ Route::middleware('auth')->group(function () {
         Route::get('/eventos/{id}/editar', [
             EventoController::class,
             'edit',
-        ])->whereNumber('id');
+        ]);
 
         Route::patch('/eventos/{id}', [
             EventoController::class,
             'update',
-        ])->whereNumber('id');
+        ]);
 
         Route::delete('/eventos/{id}', [
             EventoController::class,
             'destroy',
-        ])->whereNumber('id');
-
-        Route::get('/materiales', [
-            MaterialEstudioController::class,
-            'index',
         ]);
-
-        Route::get('/materiales/{id}/descargar', [
-            MaterialEstudioController::class,
-            'download',
-        ])->whereNumber('id');
     });
 
     Route::middleware('rol:Administrador')->group(function () {
+        Route::get('/incidencias', [\App\Http\Controllers\IncidenciaController::class, 'index']);
+        Route::patch('/incidencias/{id}/resolver', [\App\Http\Controllers\IncidenciaController::class, 'resolver'])
+            ->where('id', '[0-9a-fA-F]{24}');
+
         Route::view('/panel/casas', 'panel.casas');
         Route::view('/panel/usuarios', 'panel.usuarios');
         Route::view('/panel/reuniones', 'panel.reuniones');
-        Route::view('/panel/consultas', 'panel.consultas');
 
         Route::get('/roles', [
             RolController::class,
@@ -205,49 +209,23 @@ Route::middleware('auth')->group(function () {
         Route::get('/materiales/{id}/editar', [
             MaterialEstudioController::class,
             'edit',
-        ])->whereNumber('id');
+        ]);
 
         Route::patch('/materiales/{id}', [
             MaterialEstudioController::class,
             'update',
-        ])->whereNumber('id');
+        ]);
 
         Route::delete('/materiales/{id}', [
             MaterialEstudioController::class,
             'destroy',
-        ])->whereNumber('id');
+        ]);
 
         Route::get('/informes/reuniones', [
             InformeReunionController::class,
             'index',
         ]);
 
-        Route::get('/etapa1/consultas/1', [
-            ConsultaEtapa1Controller::class,
-            'casasActivas',
-        ]);
-
-        Route::get('/etapa1/consultas/2', [
-            ConsultaEtapa1Controller::class,
-            'lideresPorCasa',
-        ]);
-
-        Route::get('/etapa1/consultas/3', [
-            ConsultaEtapa1Controller::class,
-            'asistentesPorReunion',
-        ]);
-
-        Route::get('/etapa1/consultas/4', [
-            ConsultaEtapa1Controller::class,
-            'resumenPorCasa',
-        ]);
-
-        Route::view('/etapa1/sql', 'consultas.ejercicios');
-
-        Route::post('/etapa1/sql/ejecutar', [
-            EjerciciosSqlController::class,
-            'ejecutar',
-        ]);
     });
 
     Route::middleware('rol:Líder')->group(function () {
@@ -269,16 +247,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/reuniones/{id}/editar', [
             ReunionController::class,
             'edit',
-        ])->whereNumber('id');
+        ]);
 
         Route::patch('/reuniones/{id}', [
             ReunionController::class,
             'update',
-        ])->whereNumber('id');
+        ]);
 
         Route::delete('/reuniones/{id}', [
             ReunionController::class,
             'destroy',
-        ])->whereNumber('id');
+        ]);
     });
 });

@@ -1,59 +1,41 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Koinonía
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación para organizar Casas Iglesia, reuniones, asistencia, eventos y materiales de estudio. Al abrir el sitio, cada persona ve las acciones de su rol.
 
-## About Laravel
+## Empezar
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+1. **Descomprime el ZIP en una carpeta nueva.** La carpeta correcta contiene `artisan`, `Dockerfile`, `composer.lock` y este documento. Conserva tu instalación anterior hasta probar la nueva.
+2. **Para publicar**, sigue [Publicar paso a paso](documentacion/PUBLICAR.md). El alojamiento construye la aplicación completa desde GitHub. Laravel sirve tanto la web como el backend.
+3. **Para la presentación**, abre [Entrega 3 y pruebas](documentacion/ENTREGA-3.md). Ahí están el recorrido de los tres roles, los resultados comprobados y la evidencia que falta recoger en el dominio público.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Este ZIP contiene el código y las versiones de sus dependencias. Composer y npm las instalan durante la construcción. Las cuentas y materiales de tu instalación anterior viven en sus bases y en su almacenamiento privado. Respáldalos por separado. Tu archivo de configuración local también se conserva aparte.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Primer ingreso en el sitio publicado
 
-## Learning Laravel
+Usa el **buzón real** que configuraste como administrador. En **Iniciar sesión**, escribe su dirección, pulsa **Enviar código**, abre el correo e introduce los ocho dígitos. El código dura diez minutos. Si pides otro desde esa ventana, usa el más reciente.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Administración.** Gestión rápida permite crear Casas, registrar personas, crear eventos, subir materiales y consultar informes. En **Usuarios** aparecen primero las personas pendientes de aprobación. Abre **Revisar y aprobar** para darles acceso. Desde **Editar** puedes asignar su rol y sus Casas.
+- **Liderazgo.** Para registrar reuniones, la persona necesita el rol **Líder** y una Casa activa bajo su responsabilidad. Asigna al responsable en **Casas Iglesias → Editar**. En la sesión del líder, abre **Registrar reunión**, elige la Casa y carga sus integrantes.
+- **Participantes.** Pueden ver sus Casas, reuniones próximas, eventos disponibles y descargar materiales. Desde el menú de su nombre pueden abrir **Mi perfil → Reportar un problema**. Administración recibe el aviso en **Problemas reportados**.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Probar en tu computador
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Necesitas PHP 8.4, Composer 2, la extensión de MongoDB 1.21.5, PDO MySQL y PDO SQLite, Node 24, npm y MongoDB. Docker instala las dependencias de ejecución en la nube. Los pasos siguientes son para **una base de desarrollo nueva**.
 
-## Agentic Development
+1. Abre la carpeta en VS Code. En PowerShell ejecuta `Copy-Item .env.example .env`. Si ya tienes un archivo local, guárdalo antes y revisa sus valores.
+2. En el archivo recién creado, configura `MONGODB_URI`, `MONGODB_DATABASE`, `SEED_ADMIN_EMAIL` y una `SEED_PASSWORD` de uso local. En producción se ingresa con un código por correo.
+3. En la terminal de esa carpeta ejecuta:
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+composer install
+php artisan key:generate
+php artisan mongodb:indices
+php artisan db:seed
+npm ci
+npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+4. Abre la dirección que imprime Laravel y entra con la cuenta configurada. Se crean los roles y la cuenta administradora inicial. Las Casas y las demás personas se incorporan desde el panel. Para ensayar los servicios de producción, usa una instalación de prueba con las variables y migraciones de la guía de publicación.
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-
+Si cambias variables y sigues viendo la configuración anterior, ejecuta `php artisan config:clear`. Regenera la clave de la aplicación únicamente al crear una instalación.

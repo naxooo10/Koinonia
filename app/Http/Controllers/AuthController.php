@@ -2,24 +2,56 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CodigoAcceso;
+use App\Services\SesionJwt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function showLogin()
+    public function showLogin(Request $request, CodigoAcceso $codigos)
     {
-        return view('auth.login');
+        return view('auth.login', ['codigoPendiente' => $codigos->pendiente($request)]);
     }
 
-    public function login(Request $request)
+    public function solicitarCodigo(Request $request, CodigoAcceso $codigos)
     {
+        abort_unless(config('etapa3.email_login'), 404);
+        $datos = $request->validate(['email' => ['bail', 'required', 'string', 'email', 'max:100']]);
+        $codigos->solicitar($request, $datos['email']);
+
+        return redirect()->route('login')
+            ->with('exito', 'Si la cuenta está activa, recibirás un código de acceso por correo.');
+    }
+
+    public function verificarCodigo(Request $request, CodigoAcceso $codigos, SesionJwt $sesionJwt)
+    {
+        abort_unless(config('etapa3.email_login'), 404);
+        $datos = $request->validate(['codigo' => ['required', 'regex:/\A[0-9]{8}\z/']]);
+        $usuario = $codigos->consumir($request, $datos['codigo']);
+
+        if ($usuario === null) {
+            throw ValidationException::withMessages([
+                'codigo' => 'El código es incorrecto o venció. Puedes solicitar uno nuevo.',
+            ]);
+        }
+
+        $sesionJwt->emitir($request, $usuario);
+        Auth::guard('web')->login($usuario);
+        $request->session()->regenerate(true);
+        $request->session()->forget('url.intended');
+
+        return redirect('/panel');
+    }
+
+    public function login(Request $request, SesionJwt $sesionJwt)
+    {
+        abort_if(config('etapa3.email_login'), 404);
+
         $datos = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'email' => ['bail', 'required', 'string', 'email'],
+            'password' => ['bail', 'required', 'string', 'max:1024'],
         ]);
 
         $credenciales = [
@@ -28,44 +60,40 @@ class AuthController extends Controller
             'estado' => true,
         ];
 
-        if (! Auth::guard('web')->attempt($credenciales)) {
+        if (! Auth::guard('web')->attempt($credenciales, false)) {
             throw ValidationException::withMessages([
-                'email' => $this->esCuentaPendiente($datos)
-                    ? 'Tu cuenta está pendiente de aprobación. Podrás iniciar sesión cuando un administrador la active.'
-                    : 'Las credenciales no son válidas o la cuenta está inactiva.',
+                'email' => 'Las credenciales no son válidas o la cuenta está inactiva.',
             ]);
         }
 
-        $request->session()->regenerate();
+        try {
+            if (config('etapa3.jwt')) {
+                $sesionJwt->emitir($request, Auth::guard('web')->user());
+            }
+        } catch (\Throwable $error) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
 
-        return redirect()->intended('/panel');
+            throw $error;
+        }
+
+        $request->session()->regenerate(true);
+        $request->session()->forget('url.intended');
+
+        return redirect('/panel');
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request, SesionJwt $sesionJwt)
     {
-        Auth::guard('web')->logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        try {
+            $sesionJwt->revocar($request, (int) $request->user()->getAuthIdentifier());
+        } finally {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return redirect('/login');
     }
 
-    /**
-     * El aviso de cuenta pendiente solo se muestra si la contraseña es
-     * correcta, para no revelar a terceros qué correos están registrados.
-     */
-    private function esCuentaPendiente(array $datos): bool
-    {
-        $usuario = DB::connection('mongodb')
-            ->table('usuarios')
-            ->where('email', $datos['email'])
-            ->first();
-
-        return $usuario !== null
-            && ! $usuario->estado
-            && ! empty($usuario->pendiente_aprobacion)
-            && is_string($usuario->password ?? null)
-            && Hash::check($datos['password'], $usuario->password);
-    }
 }

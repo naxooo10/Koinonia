@@ -1,0 +1,45 @@
+.panel-accesos-prioritarios .bienvenida {
+    min-height: 110px;
+    padding: 22px 32px;
+}
+.panel-accesos-prioritarios .bienvenida h1 {
+    font-size: clamp(26px, 2.2vw, 36px);
+    margin-top: 7px;
+}
+.panel-accesos-prioritarios .bienvenida p {
+    font-size: 15px;
+    margin-top: 7px;
+    line-height: 1.5;
+}
+.gestion-prioritaria {
+    margin-top: 18px;
+    padding: 18px 22px;
+}
+.gestion-prioritaria .titulo-seccion {
+    margin-bottom: 14px;
+}
+.gestion-prioritaria .acciones-rapidas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+.gestion-prioritaria .accion {
+    padding: 11px 13px;
+}
+@media (min-width: 1800px) {
+    .gestion-prioritaria .acciones-rapidas {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+@media (max-width: 1000px) {
+    .gestion-prioritaria .acciones-rapidas {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 600px) {
+    .panel-accesos-prioritarios .bienvenida {
+        padding: 20px;
+    }
+    .gestion-prioritaria .acciones-rapidas {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

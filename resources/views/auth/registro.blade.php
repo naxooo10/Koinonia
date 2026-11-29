@@ -11,11 +11,11 @@
 <body class="login-pagina">
     @include('components.iconos')
     <main class="login-layout">
-        <section class="login-visual" aria-label="Nuestra comunidad"><div><span class="sobre-titulo">UNA FAMILIA DE FAMILIAS</span><h2>Más personas.<br>Más comunidad.<br>Más de Él.</h2><p>“Porque donde dos o tres se reúnen en mi nombre, allí estoy yo con ellos.”</p><cite>Mateo 18:20</cite></div></section>
+        <section class="login-visual" aria-hidden="true"></section>
         <section class="login-form-card" aria-label="Crear cuenta en Koinonía">
             <img class="login-logo" src="{{ asset('images/koinonia/logo-koinonia.png') }}" alt="Koinonía" width="2076" height="758">
             <h1>Crear cuenta</h1>
-            <p>Regístrate para ser parte de Koinonía. Un administrador aprobará tu cuenta antes de que puedas ingresar.</p>
+            <p>Tu cuenta será de Participante. Podrás entrar cuando la administración la apruebe.</p>
 
             @if ($errors->any())
                 <div id="errores-registro" class="errores" role="alert">
@@ -38,7 +38,7 @@
                         type="text"
                         maxlength="100"
                         autocomplete="name"
-                        value="{{ old('nombre') }}"
+                        value="{{ \App\Support\CamposFormulario::texto('nombre') }}"
                         @if ($errors->has('nombre'))
                             aria-invalid="true"
                             aria-describedby="errores-registro"
@@ -55,7 +55,7 @@
                         type="email"
                         maxlength="100"
                         autocomplete="username"
-                        value="{{ old('email') }}"
+                        value="{{ \App\Support\CamposFormulario::texto('email') }}"
                         @if ($errors->has('email'))
                             aria-invalid="true"
                             aria-describedby="errores-registro"
@@ -64,6 +64,7 @@
                     >
                 </div>
 
+                @unless(config('etapa3.email_login'))
                 <div class="campo">
                     <label for="password">Contraseña</label>
                     <div class="login-clave">
@@ -98,11 +99,11 @@
                     >
                 </div>
 
+                @endunless
                 <button type="submit">Crear cuenta</button>
             </form>
 
             <p class="login-alterno">¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>
-            <div class="login-nota"><svg class="icono" aria-hidden="true"><use href="#i-users"/></svg><span>Personas, Casas y propósito.</span></div>
         </section>
     </main>
 </body>

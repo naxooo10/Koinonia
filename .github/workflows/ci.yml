@@ -1,0 +1,70 @@
+name: Pruebas Koinonía
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: koinonia_testing
+          MYSQL_USER: koinonia
+          MYSQL_PASSWORD: local-ci-only
+          MYSQL_ROOT_PASSWORD: local-ci-root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mongodb-1.21.5, pdo_mysql, pdo_sqlite, mbstring
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: composer validate --strict && composer audit --locked
+      - run: composer install --no-interaction --prefer-dist
+      - run: |
+          cp .env.example .env
+          php artisan key:generate
+          npm ci
+          npm audit --audit-level=high
+          npm run build
+          find app bootstrap config database lang routes tests -name "*.php" -print0 | xargs -0 -n1 php -l > /dev/null
+          for archivo in public/js/*.js; do node --check "$archivo"; done
+          php artisan route:cache
+          php artisan view:cache
+          php artisan route:clear
+          php artisan migrate --database=mysql --force
+          php artisan test
+          docker build -t koinonia-ci .
+          docker run -d --rm --name koinonia-ci --network host \
+            -e PORT=18080 -e APP_ENV=testing -e APP_URL=http://127.0.0.1:18080 \
+            -e DB_HOST -e DB_DATABASE -e DB_USERNAME -e DB_PASSWORD \
+            -e MONGODB_URI=mongodb://127.0.0.1:27017 -e MONGODB_DATABASE=Koinonia_testing koinonia-ci
+          trap 'docker stop koinonia-ci >/dev/null' EXIT
+          curl --retry 12 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:18080/health | jq -e '.status == "ok"'
+        env:
+          KOINONIA_TEST_MYSQL: '1'
+          DB_HOST: 127.0.0.1
+          DB_DATABASE: koinonia_testing
+          DB_USERNAME: koinonia
+          DB_PASSWORD: local-ci-only

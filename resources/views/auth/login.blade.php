@@ -11,11 +11,11 @@
 <body class="login-pagina">
     @include('components.iconos')
     <main class="login-layout">
-        <section class="login-visual" aria-label="Nuestra comunidad"><div><span class="sobre-titulo">UNA FAMILIA DE FAMILIAS</span><h2>Más personas.<br>Más comunidad.<br>Más de Él.</h2><p>“Porque donde dos o tres se reúnen en mi nombre, allí estoy yo con ellos.”</p><cite>Mateo 18:20</cite></div></section>
+        <section class="login-visual" aria-hidden="true"></section>
         <section class="login-form-card" aria-label="Acceso a Koinonía">
             <img class="login-logo" src="{{ asset('images/koinonia/logo-koinonia.png') }}" alt="Koinonía" width="2076" height="758">
 <h1>Iniciar sesión</h1>
-        <p>Ingresa a Koinonía con tu cuenta.</p>
+        <p>{{ config('etapa3.email_login') ? 'Ingresa con un código enviado a tu correo.' : 'Ingresa a Koinonía con tu cuenta.' }}</p>
 
         @if ($errors->any())
             <div id="errores-login" class="errores" role="alert">
@@ -27,6 +27,28 @@
             </div>
         @endif
 
+        @if (config('etapa3.email_login'))
+            @if ($codigoPendiente)
+                <form method="POST" action="/login/verificar">
+                    @csrf
+                    <div class="campo">
+                        <label for="codigo">Código de 8 dígitos</label>
+                        <input id="codigo" name="codigo" type="text" inputmode="numeric"
+                            autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" required>
+                    </div>
+                    <button type="submit">Verificar código</button>
+                </form>
+            @endif
+            <form method="POST" action="/login/codigo">
+                @csrf
+                <div class="campo">
+                    <label for="correo-codigo">Correo</label>
+                    <input id="correo-codigo" name="email" type="email" autocomplete="email"
+                        value="{{ \App\Support\CamposFormulario::texto('email') }}" maxlength="100" required>
+                </div>
+                <button type="submit">{{ $codigoPendiente ? 'Solicitar otro código' : 'Enviar código' }}</button>
+            </form>
+        @else
         <form method="POST" action="/login">
             @csrf
 
@@ -37,7 +59,7 @@
                     name="email"
                     type="email"
                     autocomplete="username"
-                    value="{{ old('email') }}"
+                    value="{{ \App\Support\CamposFormulario::texto('email') }}"
                     @if ($errors->has('email'))
                         aria-invalid="true"
                         aria-describedby="errores-login"
@@ -66,8 +88,8 @@
 
             <button type="submit">Iniciar sesión</button>
         </form>
-            <p class="login-alterno">¿No tienes cuenta? <a href="/registro">Crea una</a></p>
-            <div class="login-nota"><svg class="icono" aria-hidden="true"><use href="#i-users"/></svg><span>Personas, Casas y propósito.</span></div>
+        @endif
+            <p class="login-alterno">¿No tienes cuenta? <a href="/registro">Crear cuenta</a></p>
         </section>
     </main>
 </body>

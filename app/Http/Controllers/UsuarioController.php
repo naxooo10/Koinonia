@@ -27,6 +27,7 @@ class UsuarioController extends Controller
 
         $usuarios = DB::connection('mongodb')
             ->table('usuarios')
+            ->select('_id', 'nombre', 'email', 'estado', 'id_rol', 'casas_ids', 'pendiente_aprobacion')
             ->orderBy('nombre')
             ->get()
             ->map(function ($usuario) use ($roles, $casas) {
@@ -96,7 +97,7 @@ class UsuarioController extends Controller
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100'],
-            'password' => array_merge(
+            'password' => config('etapa3.email_login') ? ['prohibited'] : array_merge(
                 ['required'],
                 ReglasContrasena::reglas()
             ),
@@ -123,7 +124,7 @@ class UsuarioController extends Controller
                 '_id' => $this->siguienteIdUsuario(),
                 'nombre' => $datos['nombre'],
                 'email' => $datos['email'],
-                'password' => Hash::make($datos['password']),
+                'password' => Hash::make($datos['password'] ?? bin2hex(random_bytes(32))),
                 'estado' => true,
                 'id_rol' => $idRol,
                 'casas_ids' => $idsCasas,
@@ -182,7 +183,7 @@ class UsuarioController extends Controller
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100'],
-            'password' => array_merge(
+            'password' => config('etapa3.email_login') ? ['prohibited'] : array_merge(
                 ['nullable'],
                 ReglasContrasena::reglas()
             ),
@@ -272,6 +273,10 @@ class UsuarioController extends Controller
             $cambios['casas_ids'] = $idsCasas;
         }
 
+        if ($cambios['email'] !== $usuario->email || (isset($cambios['id_rol']) && $cambios['id_rol'] !== (int) $usuario->id_rol)) {
+            $cambios['version_acceso'] = (string) \Illuminate\Support\Str::uuid();
+        }
+
         DB::connection('mongodb')
             ->table('usuarios')
             ->where('_id', $id)
@@ -314,7 +319,7 @@ class UsuarioController extends Controller
         DB::connection('mongodb')
             ->table('usuarios')
             ->where('_id', $id)
-            ->update(['estado' => false]);
+            ->update(['estado' => false, 'version_acceso' => (string) \Illuminate\Support\Str::uuid()]);
 
         return redirect('/panel/usuarios');
     }

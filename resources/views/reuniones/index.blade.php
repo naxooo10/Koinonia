@@ -63,7 +63,7 @@ Mis reuniones
                                     <form data-ui-peligro
                                         method="POST"
                                         action="/reuniones/{{ $reunion->id_reunion }}"
-                                        onsubmit="return confirm('¿Eliminar esta reunión y toda su asistencia? Esta acción no se puede deshacer.');"
+                                        data-confirmar="¿Eliminar esta reunión y toda su asistencia? Esta acción no se puede deshacer."
                                     >
                                         @csrf
                                         @method('DELETE')

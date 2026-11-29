@@ -5,73 +5,41 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use MongoDB\Collection;
+use RuntimeException;
 
-/**
- * Crea las cuentas iniciales (una por rol) para poder iniciar sesión
- * en una instalación nueva. Solo un Administrador puede crear usuarios
- * desde la aplicación, por lo que al menos uno debe existir de antemano.
- *
- * La contraseña se toma de SEED_PASSWORD. En local, si no está definida,
- * se usa "password". En producción no se crean cuentas sin ella, para no
- * dejar un administrador con una clave conocida en la app publicada.
- * Si el correo ya existe, el usuario no se modifica.
- */
 class UsuarioSeeder extends Seeder
 {
     public function run(): void
     {
-        $claveConfigurada = config('app.seed_password');
+        $correo = mb_strtolower(trim((string) config('app.seed_admin_email')));
+        if (! filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('Configura SEED_ADMIN_EMAIL con un buzón del administrador.');
+        }
 
-        if (blank($claveConfigurada) && app()->environment('production')) {
-            $this->command?->warn(
-                'UsuarioSeeder omitido: define SEED_PASSWORD para crear las cuentas iniciales en producción.'
-            );
+        $db = DB::connection('mongodb');
+        $rol = $db->table('roles')->where('nombre_rol', 'Administrador')->first();
+        if ($rol === null) {
+            throw new RuntimeException('Inicializa primero los roles.');
+        }
+
+        $usuario = $db->table('usuarios')->where('email', $correo)->first();
+        if ($usuario !== null) {
+            if (! $usuario->estado || (int) $usuario->id_rol !== (int) $rol->id) {
+                throw new RuntimeException('El correo ya pertenece a otra cuenta o está inactivo. Revisa sus permisos desde Usuarios.');
+            }
 
             return;
         }
 
-        $clave = Hash::make($claveConfigurada ?: 'password');
+        $clave = config('etapa3.email_login') ? bin2hex(random_bytes(32)) : config('app.seed_password');
+        if (! is_string($clave) || mb_strlen($clave) < 8 || strlen($clave) > 72) {
+            throw new RuntimeException('Para el acceso local configura SEED_PASSWORD con una contraseña propia de al menos 8 caracteres.');
+        }
 
-        $usuarios = [
-            [
-                'nombre' => 'Administrador Koinonía',
-                'email' => 'admin@koinonia.test',
-                'id_rol' => 1,
-                'casas_ids' => [],
-            ],
-            [
-                'nombre' => 'Líder Koinonía',
-                'email' => 'lider@koinonia.test',
-                'id_rol' => 2,
-                'casas_ids' => [1],
-            ],
-            [
-                'nombre' => 'Participante Koinonía',
-                'email' => 'participante@koinonia.test',
-                'id_rol' => 3,
-                'casas_ids' => [1],
-            ],
-        ];
-
-        DB::connection('mongodb')
-            ->table('usuarios')
-            ->raw(function (Collection $coleccion) use ($usuarios, $clave): void {
-                foreach ($usuarios as $usuario) {
-                    if ($coleccion->countDocuments(['email' => $usuario['email']]) > 0) {
-                        continue;
-                    }
-
-                    $ultimo = $coleccion->findOne([], ['sort' => ['_id' => -1]]);
-                    $siguienteId = $ultimo ? ((int) $ultimo['_id']) + 1 : 1;
-
-                    $coleccion->insertOne([
-                        '_id' => $siguienteId,
-                        ...$usuario,
-                        'password' => $clave,
-                        'estado' => true,
-                    ]);
-                }
-            });
+        $db->table('usuarios')->insert([
+            '_id' => 1 + (int) $db->table('usuarios')->max('_id'),
+            'nombre' => 'Administración', 'email' => $correo, 'password' => Hash::make($clave),
+            'estado' => true, 'id_rol' => (int) $rol->id, 'casas_ids' => [],
+        ]);
     }
 }

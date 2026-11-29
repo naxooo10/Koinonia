@@ -162,6 +162,10 @@ class ReunionController extends Controller
                 'asistencia' => $asistencia,
             ]);
 
+        if (! $request->expectsJson()) {
+            return redirect('/reuniones')->with('exito', 'La reunión y su asistencia se guardaron.');
+        }
+
         return response()->json(
             $this->resumenAsistencia($idReunion, $asistencia),
             201

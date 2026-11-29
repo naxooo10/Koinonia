@@ -28,3 +28,12 @@ Thumbs.db
 /output
 /tmp
 /TomaRamosUV
+
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+*.p12
+*.pfx
+/storage/framework/instance-start

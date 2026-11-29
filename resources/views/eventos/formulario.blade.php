@@ -40,7 +40,7 @@
                 name="titulo"
                 type="text"
                 maxlength="150"
-                value="{{ old('titulo', $evento->titulo ?? '') }}"
+                value="{{ \App\Support\CamposFormulario::texto('titulo', $evento->titulo ?? '') }}"
                 required
             >
         </div>
@@ -53,7 +53,7 @@
                 name="descripcion"
                 maxlength="3000"
                 required
-            >{{ old('descripcion', $evento->descripcion ?? '') }}</textarea>
+            >{{ \App\Support\CamposFormulario::texto('descripcion', $evento->descripcion ?? '') }}</textarea>
         </div>
 
         <div class="campo">
@@ -63,7 +63,7 @@
                 id="fecha_hora"
                 name="fecha_hora"
                 type="datetime-local"
-                value="{{ old('fecha_hora', $evento->fecha_formulario ?? '') }}"
+                value="{{ \App\Support\CamposFormulario::texto('fecha_hora', $evento->fecha_formulario ?? '') }}"
                 required
             >
         </div>

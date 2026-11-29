@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Panel | Koinonía</title>
     <link rel="stylesheet" href="{{ asset('css/koinonia-panel.css') }}?v=4">
+    <link rel="stylesheet" href="{{ asset('css/koinonia-panel-accesos.css') }}">
 </head>
-<body>
+<body class="panel-accesos-prioritarios">
     <svg class="iconos-definiciones" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h5v-7h4v7h5V9"/></symbol>
+        <symbol id="i-church" viewBox="0 0 24 24"><path d="M12 2v5m-2.3-3H14M3 13l9-7 9 7M5 12v9h5v-6h4v6h5v-9"/></symbol>
         <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3H3ZM16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v2"/></symbol>
         <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M8 15h2M14 15h2M8 18h2"/></symbol>
         <symbol id="i-chart" viewBox="0 0 24 24"><rect x="3" y="13" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></symbol>
@@ -53,11 +55,6 @@
             <button class="menu-enlace" id="abrir-ayuda" type="button" title="Ayuda del panel">
                 <svg class="icono"><use href="#i-help"/></svg><span>Ayuda del panel</span>
             </button>
-            <blockquote class="cita-lateral">
-                “Porque donde dos o tres se reúnen en mi nombre, allí estoy yo con ellos.”
-                <cite>Mateo 18:20</cite>
-            </blockquote>
-            <p class="pie-lateral">Más personas, más comunidad.</p>
         </div>
     </aside>
 
@@ -65,8 +62,8 @@
         <header class="cabecera">
             <div class="buscador">
                 <svg class="icono"><use href="#i-search"/></svg>
-                <label class="solo-lectores" for="buscar-panel">Buscar accesos y Casas en este panel</label>
-                <input id="buscar-panel" type="search" placeholder="Buscar accesos y Casas en este panel…" autocomplete="off" aria-describedby="estado-busqueda">
+                <label class="solo-lectores" for="buscar-panel">Buscar en mi panel</label>
+                <input id="buscar-panel" type="search" placeholder="Buscar en mi panel…" autocomplete="off" aria-describedby="estado-busqueda">
             </div>
             <details class="perfil">
                 <summary>
@@ -88,9 +85,7 @@
         <main id="contenido" tabindex="-1">
             <section class="bienvenida {{ $esAdministrador || $esLider ? '' : 'bienvenida-participante' }}">
                 <div class="bienvenida-texto">
-                    <span class="etiqueta-bienvenida">{{ $esAdministrador ? 'PERSONAS QUE CONSTRUYEN COMUNIDAD' : '¡HOLA, ' . mb_strtoupper($primerNombre) . '!' }}</span>
-                    <h1>{{ $esAdministrador ? 'Panel administrativo' : ($esLider ? '¡Bienvenido a Koinonía!' : 'Mi comunidad') }}</h1>
-                    <p>{{ $esAdministrador ? 'Juntos para ver más vidas transformadas.' : ($esLider ? 'Una familia de familias, creciendo juntos en la fe, el amor y el propósito de Dios.' : 'Formar parte también transforma. Gracias por ser parte de Koinonía.') }}</p>
+                    <h1>{{ $esAdministrador ? 'Panel administrativo' : ($esLider ? 'Mis comunidades' : 'Mi comunidad') }}</h1>
                 </div>
                 <span class="insignia-rol"><svg class="icono"><use href="#i-users"/></svg>{{ $nombreRol }}</span>
             </section>
@@ -98,28 +93,8 @@
             <p class="estado-busqueda" id="estado-busqueda" role="status" aria-live="polite"></p>
 
             @if ($esAdministrador)
-                <section class="estadisticas" aria-label="Resumen general">
-                    @foreach ($estadisticas as $dato)
-                        <article class="estadistica tarjeta">
-                            <span class="icono-caja {{ $dato['color'] }}"><svg class="icono"><use href="#i-{{ $dato['icono'] }}"/></svg></span>
-                            <div><strong class="valor">{{ $dato['valor'] }}</strong><h2>{{ $dato['titulo'] }}</h2><p>{{ $dato['nota'] }}</p></div>
-                        </article>
-                    @endforeach
-                </section>
-
-                <nav class="modulos" aria-label="Áreas de administración">
-                    @foreach ($modulos as $modulo)
-                        <a class="modulo tarjeta" href="{{ $modulo['href'] }}" data-busqueda="{{ $modulo['titulo'] . ' ' . $modulo['texto'] }}">
-                            <span class="icono-caja {{ $modulo['color'] }}"><svg class="icono"><use href="#i-{{ $modulo['icono'] }}"/></svg></span>
-                            <h2>{{ $modulo['titulo'] }}</h2><p>{{ $modulo['texto'] }}</p>
-                            <svg class="icono flecha"><use href="#i-chevron"/></svg>
-                        </a>
-                    @endforeach
-                </nav>
-
-                <div class="panel-inferior">
-                    <section class="tarjeta seccion">
-                        <div class="titulo-seccion"><span class="icono-titulo"><svg class="icono"><use href="#i-spark"/></svg></span><div><h2>Gestión rápida</h2><p>Acciones frecuentes para tu administración.</p></div></div>
+                <section class="tarjeta seccion gestion-prioritaria">
+                        <div class="titulo-seccion"><span class="icono-titulo"><svg class="icono"><use href="#i-spark"/></svg></span><div><h2>Gestión rápida</h2></div></div>
                         <div class="acciones-rapidas">
                             @foreach ($acciones as $accion)
                                 <a class="accion" href="{{ $accion['href'] }}" data-busqueda="{{ $accion['titulo'] . ' ' . $accion['texto'] }}">
@@ -129,6 +104,17 @@
                             @endforeach
                         </div>
                     </section>
+
+                <section class="estadisticas" aria-label="Resumen general">
+                    @foreach ($estadisticas as $dato)
+                        <article class="estadistica tarjeta">
+                            <span class="icono-caja {{ $dato['color'] }}"><svg class="icono"><use href="#i-{{ $dato['icono'] }}"/></svg></span>
+                            <div><strong class="valor">{{ $dato['valor'] }}</strong><h2>{{ $dato['titulo'] }}</h2><p>{{ $dato['nota'] }}</p></div>
+                        </article>
+                    @endforeach
+                </section>
+
+
                     <section class="tarjeta seccion">
                         <div class="titulo-seccion"><span class="icono-titulo"><svg class="icono"><use href="#i-clock"/></svg></span><div><h2>Reuniones recientes</h2><p>Últimas fechas de reunión registradas.</p></div><a class="enlace-pequeno" href="/panel/reuniones">Ver informes <span aria-hidden="true">→</span></a></div>
                         @if (count($recientes) === 0)
@@ -141,7 +127,6 @@
                             </div>
                         @endif
                     </section>
-                </div>
             @else
                 @if ($esLider)
                     <nav class="acciones-lider" aria-label="Acciones del líder">
@@ -156,7 +141,7 @@
 
                 <div class="comunidad-grid">
                     <section class="tarjeta seccion casas-seccion" id="mis-casas">
-                        <div class="titulo-seccion"><span class="icono-titulo"><svg class="icono"><use href="#i-users"/></svg></span><div><h2>Mis Casas Iglesias</h2><p>{{ $esLider ? 'Comunidades activas bajo tu responsabilidad.' : 'Tus lugares para crecer, servir y compartir.' }}</p></div><span class="contador">{{ count($casasPanel) }}</span></div>
+                        <div class="titulo-seccion"><span class="icono-titulo"><svg class="icono"><use href="#i-users"/></svg></span><div><h2>Mis Casas Iglesias</h2><p>{{ $esLider ? 'Comunidades activas bajo tu responsabilidad.' : 'Casas a las que perteneces.' }}</p></div><span class="contador">{{ count($casasPanel) }}</span></div>
                         @if (count($casasPanel) === 0)
                             <div class="vacio"><svg class="icono"><use href="#i-home"/></svg><h3>{{ $esLider ? 'Sin Casas activas a tu cargo' : 'Todavía no tienes una Casa asignada' }}</h3><p>Consulta con la administración para revisar tu asignación.</p></div>
                         @else
@@ -177,11 +162,10 @@
                     <section class="tarjeta seccion proxima-seccion">
                         <div class="titulo-seccion"><span class="icono-titulo violeta-texto"><svg class="icono"><use href="#i-calendar"/></svg></span><h2>Próxima reunión</h2></div>
                         @if ($proximaReunion === null)
-                            <div class="vacio"><svg class="icono"><use href="#i-calendar"/></svg><h3>Un nuevo encuentro por venir</h3><p>Cuando haya una reunión programada para tus Casas activas, la verás aquí.</p></div>
+                            <div class="vacio"><svg class="icono"><use href="#i-calendar"/></svg><h3>Aún no hay una reunión programada</h3><p>Cuando haya una reunión programada para tus Casas activas, la verás aquí.</p></div>
                         @else
                             <div class="proxima-detalle"><div class="fecha-grande"><span>{{ $proximaReunion['mes'] }}</span><strong>{{ $proximaReunion['dia'] }}</strong></div><div><h3>{{ $proximaReunion['tema'] }}</h3><p><svg class="icono"><use href="#i-calendar"/></svg>{{ $proximaReunion['fecha'] }}</p><p><svg class="icono"><use href="#i-home"/></svg>{{ $proximaReunion['casa'] }}</p><p class="texto-suave">{{ $proximaReunion['direccion'] }}</p></div></div>
                         @endif
-                        <div class="mensaje-comunidad"><svg class="icono"><use href="#i-users"/></svg><p><strong>Nos vemos pronto.</strong>Sigamos creciendo juntos en la Palabra.</p></div>
                     </section>
 
                     <section class="tarjeta seccion agenda-seccion" id="agenda">
@@ -196,12 +180,8 @@
                             </div>
                         @endif
                     </section>
-
-                    <aside class="cita-tarjeta tarjeta"><div><span class="sobre-titulo">JUNTOS EN EL MISMO PROPÓSITO</span><blockquote>“En comunidad descubrimos que la fe se vive mejor juntos.”</blockquote><span class="linea-cita"></span><p>Un lugar para crecer, servir y compartir.</p></div></aside>
                 </div>
             @endif
-
-            <footer class="pie-panel"><span>Koinonía <span aria-hidden="true">·</span> Personas, Casas y propósito.</span><span>{{ $nombreRol }}</span></footer>
         </main>
     </div>
 
@@ -209,11 +189,11 @@
         <h2>Tu espacio en Koinonía</h2>
         <p>Usa el menú lateral para recorrer las funciones disponibles para tu rol.</p>
         <p>El buscador filtra los accesos, las Casas y las actividades que aparecen en este panel. Para buscar registros de otras pantallas, entra a la sección correspondiente.</p>
-        <p>{{ $esAdministrador ? 'Puedes gestionar Casas, usuarios, eventos, materiales y consultar informes.' : ($esLider ? 'Puedes registrar reuniones de tus Casas activas, gestionar tus eventos y consultar materiales.' : 'Puedes consultar tus Casas de pertenencia, sus próximas reuniones y los eventos disponibles para ti.') }}</p>
+        <p>{{ $esAdministrador ? 'Puedes gestionar Casas, usuarios, eventos, materiales y consultar informes.' : ($esLider ? 'Puedes registrar reuniones de tus Casas activas, gestionar tus eventos y consultar materiales.' : 'Puedes consultar tus Casas de pertenencia, sus próximas reuniones y los eventos y los materiales de estudio.') }}</p>
         <form method="dialog"><button class="boton-primario">Entendido</button></form>
     </dialog>
 
     <script src="{{ asset('js/menu-lateral.js') }}" defer></script>
-    <script src="{{ asset('js/panel-inicio.js') }}" defer></script>
+    <script src="{{ asset('js/panel-inicio.js') }}?v=2" defer></script>
 </body>
 </html>

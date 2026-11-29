@@ -44,7 +44,7 @@ Eventos
                     <form data-ui-peligro
                         method="POST"
                         action="/eventos/{{ $evento->id_evento }}"
-                        onsubmit="return confirm('¿Quieres eliminar este evento?');"
+                        data-confirmar="¿Quieres eliminar este evento?"
                     >
                         @csrf
                         @method('DELETE')

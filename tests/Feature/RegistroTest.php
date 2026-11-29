@@ -121,7 +121,7 @@ class RegistroTest extends TestCase
         $this->assertAuthenticated('web');
     }
 
-    public function test_el_registro_ignora_rol_estado_y_casas_enviados(): void
+    public function test_el_registro_rechaza_rol_estado_y_casas_enviados(): void
     {
         $correo = $this->correoNuevo();
 
@@ -134,14 +134,9 @@ class RegistroTest extends TestCase
             'estado' => true,
             'pendiente_aprobacion' => false,
             'casas_ids' => [1, 2],
-        ])->assertRedirect('/login');
+        ])->assertSessionHasErrors(['id_rol', 'estado', 'casas_ids']);
 
-        $usuario = $this->obtenerPorCorreo($correo);
-
-        $this->assertSame($this->idRolParticipante, (int) $usuario->id_rol);
-        $this->assertFalse((bool) $usuario->estado);
-        $this->assertTrue((bool) $usuario->pendiente_aprobacion);
-        $this->assertSame([], (array) $usuario->casas_ids);
+        $this->assertNull($this->obtenerPorCorreo($correo));
     }
 
     public function test_no_se_puede_registrar_un_correo_existente(): void

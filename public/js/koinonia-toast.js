@@ -75,7 +75,7 @@
         }
 
         function continuar() {
-            if (pausadoPorRaton || pausadoPorFoco || temporizador !== null) return;
+            if (categoria === 'error' || pausadoPorRaton || pausadoPorFoco || temporizador !== null) return;
             inicio = Date.now();
             temporizador = setTimeout(eliminar, restante);
         }
@@ -142,7 +142,6 @@
     }
 
     function confirmacion(ruta, metodo, datos) {
-        if (ruta === '/etapa1/sql/ejecutar' && metodo === 'POST') return 'Los ejercicios MongoDB finalizaron correctamente.';
         const coincidencia = ruta.match(/^\/(casas|usuarios|eventos|materiales|reuniones)(?:\/(\d+))?(?:\/(activar|desactivar))?\/?$/);
         if (!coincidencia || !['POST', 'PATCH', 'DELETE'].includes(metodo)) return null;
         if (typeof datos?.mensaje === 'string' && datos.mensaje.trim()) return datos.mensaje;

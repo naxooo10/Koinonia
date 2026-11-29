@@ -45,7 +45,7 @@ Editar reunión #{{ $reunion->id_reunion }}
                 id="fecha"
                 name="fecha"
                 type="date"
-                value="{{ old('fecha', $reunion->fecha_formulario) }}"
+                value="{{ \App\Support\CamposFormulario::texto('fecha', $reunion->fecha_formulario) }}"
                 required
             >
         </div>
@@ -58,7 +58,7 @@ Editar reunión #{{ $reunion->id_reunion }}
                 name="tema"
                 type="text"
                 maxlength="150"
-                value="{{ old('tema', $reunion->tema) }}"
+                value="{{ \App\Support\CamposFormulario::texto('tema', $reunion->tema) }}"
                 required
             >
         </div>
@@ -76,7 +76,7 @@ Editar reunión #{{ $reunion->id_reunion }}
                 name="descripcion"
                 maxlength="3000"
                 aria-describedby="ayuda-descripcion"
-            >{{ old('descripcion', $reunion->descripcion ?? '') }}</textarea>
+            >{{ \App\Support\CamposFormulario::texto('descripcion', $reunion->descripcion ?? '') }}</textarea>
         </div>
 
         <h2>Asistencia registrada</h2>
@@ -133,7 +133,7 @@ Editar reunión #{{ $reunion->id_reunion }}
                         id="justificacion-{{ $indice }}"
                         name="asistencia[{{ $indice }}][justificacion]"
                         maxlength="1000"
-                    >{{ old("asistencia.$indice.justificacion", $registro->justificacion) }}</textarea>
+                    >{{ \App\Support\CamposFormulario::texto("asistencia.$indice.justificacion", $registro->justificacion) }}</textarea>
                 </div>
             </fieldset>
         @empty
@@ -145,17 +145,5 @@ Editar reunión #{{ $reunion->id_reunion }}
 @endsection
 
 @push('scripts')
-<script>
-        // El motivo de ausencia solo se muestra para quien queda ausente.
-        for (const selector of document.querySelectorAll('[data-estado-asistencia]')) {
-            const bloque = document.getElementById(selector.dataset.estadoAsistencia);
-
-            const actualizar = () => {
-                if (bloque) bloque.hidden = selector.value !== 'ausente';
-            };
-
-            selector.addEventListener('change', actualizar);
-            actualizar();
-        }
-    </script>
+<script src="{{ asset('js/reuniones-editar.js') }}" defer></script>
 @endpush

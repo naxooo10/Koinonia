@@ -32,7 +32,7 @@ Editar {{ $casa->nombre_casa }}
             <input
                 id="nombre_casa"
                 name="nombre_casa"
-                value="{{ old('nombre_casa', $casa->nombre_casa) }}"
+                value="{{ \App\Support\CamposFormulario::texto('nombre_casa', $casa->nombre_casa) }}"
                 required
                 maxlength="100"
             >
@@ -43,7 +43,7 @@ Editar {{ $casa->nombre_casa }}
             <input
                 id="direccion"
                 name="direccion"
-                value="{{ old('direccion', $casa->direccion) }}"
+                value="{{ \App\Support\CamposFormulario::texto('direccion', $casa->direccion) }}"
                 required
                 maxlength="200"
             >

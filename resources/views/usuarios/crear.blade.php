@@ -32,7 +32,7 @@ Nuevo usuario
                     type="text"
                     maxlength="100"
                     autocomplete="name"
-                    value="{{ old('nombre') }}"
+                    value="{{ \App\Support\CamposFormulario::texto('nombre') }}"
                     required
                 >
             </div>
@@ -45,11 +45,12 @@ Nuevo usuario
                     type="email"
                     maxlength="100"
                     autocomplete="email"
-                    value="{{ old('email') }}"
+                    value="{{ \App\Support\CamposFormulario::texto('email') }}"
                     required
                 >
             </div>
 
+            @unless(config('etapa3.email_login'))
             <div class="campo">
                 <label for="password">Contraseña *</label>
                 <p id="ayuda-password" class="ayuda">
@@ -67,6 +68,7 @@ Nuevo usuario
                     required
                 >
             </div>
+            @endunless
 
             <div class="campo">
                 <label for="id_rol">Rol *</label>

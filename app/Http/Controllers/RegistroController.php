@@ -9,94 +9,109 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use MongoDB\Collection;
 use MongoDB\Operation\FindOneAndUpdate;
+use Throwable;
 
 class RegistroController extends Controller
 {
-    private const ROL_INICIAL = 'Participante';
-
     public function show()
     {
-        $ayudaContrasena = ReglasContrasena::AYUDA;
-
-        return view('auth.registro', compact('ayudaContrasena'));
+        return view('auth.registro', ['ayudaContrasena' => ReglasContrasena::AYUDA]);
     }
 
-    /**
-     * Registro público. La cuenta siempre nace como Participante, sin
-     * Casas e inactiva, marcada como pendiente de aprobación: no puede
-     * iniciar sesión hasta que un administrador la active. El rol, el
-     * estado y las Casas no se leen de la solicitud, de modo que nadie
-     * puede registrarse como Líder o Administrador ni aprobarse solo.
-     */
     public function store(Request $request)
     {
-        $datos = $request->validate(
-            [
-                'nombre' => ['required', 'string', 'max:100'],
-                'email' => ['required', 'email', 'max:100'],
-                'password' => array_merge(
-                    ['required'],
-                    ReglasContrasena::reglas(),
-                    ['confirmed']
-                ),
+        $normalizados = [];
+
+        if (is_string($request->input('nombre'))) {
+            $normalizados['nombre'] = preg_replace(
+                '/\s+/u',
+                ' ',
+                trim($request->input('nombre'))
+            );
+        }
+
+        $request->merge($normalizados);
+
+        $datos = $request->validate([
+            'nombre' => [
+                'bail',
+                'required',
+                'string',
+                'min:2',
+                'max:100',
+                'not_regex:/[<>\p{Cc}]/u',
             ],
-            array_merge(
-                ReglasContrasena::mensajes(),
-                [
-                    'nombre.required' => 'Ingresa tu nombre.',
-                    'nombre.max' => 'El nombre no puede superar los 100 caracteres.',
-                    'email.required' => 'Ingresa tu correo.',
-                    'email.email' => 'Ingresa un correo válido.',
-                    'email.max' => 'El correo no puede superar los 100 caracteres.',
-                ]
-            )
-        );
+            'email' => ['bail', 'required', 'string', 'email:rfc', 'max:100'],
+            'password' => config('etapa3.email_login')
+                ? ['prohibited']
+                : ['required', ...ReglasContrasena::reglas(), 'confirmed'],
+            'id_rol' => ['prohibited'],
+            'rol' => ['prohibited'],
+            'role' => ['prohibited'],
+            'estado' => ['prohibited'],
+            'casas_ids' => ['prohibited'],
+            '_id' => ['prohibited'],
+        ], [
+            'nombre.not_regex' => 'Escribe tu nombre sin etiquetas ni caracteres de control.',
+            'nombre.min' => 'Escribe un nombre de al menos 2 caracteres.',
+            'email.email' => 'Escribe un correo electrónico válido.',
+            'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+            'password.confirmed' => 'La confirmación de la contraseña no coincide.',
+            '*.prohibited' => 'El registro público no permite elegir permisos, estado ni Casas.',
+        ]);
 
-        $correoEnUso = DB::connection('mongodb')
-            ->table('usuarios')
-            ->where('email', $datos['email'])
-            ->exists();
+        $usuarios = DB::connection('mongodb')->table('usuarios');
 
-        if ($correoEnUso) {
+        if ($usuarios->where('email', $datos['email'])->exists()) {
             throw ValidationException::withMessages([
-                'email' => 'Este correo ya está registrado. Inicia sesión con tu cuenta.',
+                'email' => 'Este correo ya está registrado.',
             ]);
         }
 
         $rol = DB::connection('mongodb')
             ->table('roles')
-            ->where('nombre_rol', self::ROL_INICIAL)
+            ->where('nombre_rol', 'Participante')
             ->first();
 
-        abort_if(
-            $rol === null,
-            503,
-            'El registro no está disponible por ahora. Inténtalo más tarde.'
-        );
+        abort_if($rol === null, 503, 'El registro no está disponible. Contacta con la administración.');
 
-        DB::connection('mongodb')
-            ->table('usuarios')
-            ->insert([
+        $idRol = (int) ($rol->id ?? $rol->_id ?? 0);
+
+        abort_if($idRol < 1, 503, 'No se pudo configurar el rol de participante.');
+
+        try {
+            DB::connection('mongodb')->table('usuarios')->insert([
                 '_id' => $this->siguienteIdUsuario(),
-                'nombre' => trim($datos['nombre']),
+                'nombre' => $datos['nombre'],
                 'email' => $datos['email'],
-                'password' => Hash::make($datos['password']),
+                'password' => Hash::make($datos['password'] ?? bin2hex(random_bytes(32))),
                 'estado' => false,
                 'pendiente_aprobacion' => true,
-                'id_rol' => (int) $rol->id,
+                'id_rol' => $idRol,
                 'casas_ids' => [],
             ]);
+        } catch (Throwable $error) {
+            for ($causa = $error; $causa !== null; $causa = $causa->getPrevious()) {
+                if ((int) $causa->getCode() === 11000) {
+                    throw ValidationException::withMessages([
+                        'email' => 'El correo ya está registrado. Si el problema continúa, contacta con la administración.',
+                    ]);
+                }
+            }
 
-        return redirect('/login')
-            ->with('exito', 'Tu cuenta se creó correctamente. Podrás iniciar sesión cuando un administrador la apruebe.');
+            throw $error;
+        }
+
+        return redirect('/login')->with(
+            'exito',
+            'Tu cuenta se creó correctamente como Participante. Podrás entrar cuando la administración apruebe tu cuenta.'
+        );
     }
 
     private function siguienteIdUsuario(): int
     {
         $maximoActual = (int) (
-            DB::connection('mongodb')
-                ->table('usuarios')
-                ->max('_id') ?? 0
+            DB::connection('mongodb')->table('usuarios')->max('_id') ?? 0
         );
 
         return DB::connection('mongodb')
@@ -111,10 +126,7 @@ class RegistroController extends Controller
                 $contador = $coleccion->findOneAndUpdate(
                     ['_id' => 'usuarios'],
                     ['$inc' => ['secuencia' => 1]],
-                    [
-                        'returnDocument' =>
-                            FindOneAndUpdate::RETURN_DOCUMENT_AFTER,
-                    ]
+                    ['returnDocument' => FindOneAndUpdate::RETURN_DOCUMENT_AFTER]
                 );
 
                 return (int) $contador['secuencia'];

@@ -1,0 +1,42 @@
+<?php
+
+return [
+    'required' => 'Completa el campo :attribute.',
+    'present' => 'Vuelve a cargar el formulario y revisa :attribute.',
+    'string' => 'Escribe un texto válido en :attribute.',
+    'email' => 'Escribe una dirección de correo válida.',
+    'integer' => 'Ingresa un número entero en :attribute.',
+    'numeric' => 'Ingresa un número en :attribute.',
+    'array' => 'Revisa las opciones seleccionadas en :attribute.',
+    'distinct' => 'Hay valores repetidos en :attribute.',
+    'date' => 'Ingresa una fecha válida.',
+    'date_format' => 'Revisa la fecha y la hora de :attribute.',
+    'confirmed' => 'Las contraseñas deben coincidir.',
+    'in' => 'Selecciona una de las opciones de :attribute.',
+    'prohibited' => 'Este formulario no permite cambiar :attribute.',
+    'between' => ['numeric' => 'El valor de :attribute debe estar entre :min y :max.'],
+    'min' => [
+        'string' => 'Escribe al menos :min caracteres en :attribute.',
+        'numeric' => 'El valor mínimo de :attribute es :min.',
+        'array' => 'Selecciona al menos :min opción en :attribute.',
+    ],
+    'max' => [
+        'string' => 'Escribe hasta :max caracteres en :attribute.',
+        'numeric' => 'El valor máximo de :attribute es :max.',
+        'file' => 'El archivo supera el tamaño permitido. Selecciona uno más pequeño.',
+        'array' => 'Selecciona hasta :max opciones en :attribute.',
+    ],
+    'file' => 'Selecciona un archivo válido.',
+    'uploaded' => 'No pudimos recibir el archivo. Revisa su tamaño e inténtalo otra vez.',
+    'mimes' => 'Selecciona un archivo de uno de estos tipos: :values.',
+    'regex' => 'Revisa el formato de :attribute.',
+    'not_regex' => 'Revisa el contenido de :attribute.',
+    'attributes' => [
+        'email' => 'correo', 'password' => 'contraseña', 'codigo' => 'código de acceso',
+        'detalle' => 'descripción del problema', 'nombre_casa' => 'nombre de la Casa',
+        'id_lider_responsable' => 'líder responsable', 'id_casa' => 'Casa Iglesia',
+        'casas_ids' => 'Casas asignadas', 'id_rol' => 'rol', 'titulo' => 'título',
+        'fecha_hora' => 'fecha y hora', 'descripcion' => 'descripción', 'anio' => 'año',
+        'asistencia.*.estado' => 'estado de asistencia', 'asistencia.*.justificacion' => 'motivo de ausencia',
+    ],
+];

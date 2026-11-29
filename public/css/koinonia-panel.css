@@ -1,6 +1,6 @@
 :root {
     color-scheme: light;
-    --azul: #0877f9;
+    --azul: #1263bc;
     --tinta: #102440;
     --suave: #61758f;
     --borde: #e2ebf4;
@@ -382,4 +382,37 @@ main { padding: 20px 26px 0; max-width: 2000px; margin: auto; }
 .perfil-menu .perfil-enlace:focus-visible {
     outline: 2px solid #2c629d;
     outline-offset: 2px;
+}
+
+/* La navegación conserva sus nombres cuando el contenido se distribuye en una columna. */
+body { min-width: 0; }
+.agenda-seccion { grid-column: 1 / -1; }
+.estadisticas + .seccion { margin-top: 18px; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #155eb5; outline-offset: 3px; }
+@media (max-width: 850px) {
+    .lateral { position: static; width: 100%; height: auto; }
+    .zona-principal { margin-left: 0; }
+    .marca-fila { min-height: 58px; padding: 8px 16px; }
+    .lateral .menu { display: flex; flex-wrap: wrap; padding: 6px 12px; gap: 4px; }
+    .lateral .menu-enlace { width: auto; min-height: 44px; padding: 8px 11px; }
+    .lateral-inferior { margin: 0; padding: 0 12px 6px; }
+    .menu-compacto .lateral .menu, .menu-compacto .lateral-inferior { display: none; }
+    .menu-compacto .marca { display: flex; }
+    .cabecera { padding: 10px 14px; min-height: 56px; gap: 12px; }
+    .perfil-nombre { max-width: 7rem; }
+    main#contenido { padding: 14px; }
+    .comunidad-grid, .estadisticas, .acciones-lider { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+    .comunidad-grid > .seccion { grid-area: auto; min-height: 0; height: auto; padding: 18px; }
+    .lista-casas { overflow: visible; padding: 0; }
+    .casa-datos { padding-left: 0; }
+    .bienvenida { min-height: 105px; flex-wrap: wrap; }
+    .agenda-fila, .titulo-seccion, .reciente { flex-wrap: wrap; }
+    .titulo-seccion > div, .actividad-texto { overflow-wrap: anywhere; }
+}
+@media (max-width: 850px) {
+    .panel-accesos-prioritarios .agenda-seccion { grid-column: auto; }
+    .cabecera .buscador { min-width: 0; }
+    .menu-compacto .marca-fila { justify-content: flex-start; }
+    .buscador input, .login-form-card input { font-size: 16px; }
 }

@@ -20,6 +20,12 @@
         });
     }
 
+    for (const formulario of document.querySelectorAll('form[data-confirmar]')) {
+        formulario.addEventListener('submit', evento => {
+            if (!window.confirm(formulario.dataset.confirmar)) evento.preventDefault();
+        });
+    }
+
     const contenido = document.querySelector('.pagina-contenido');
     if (!contenido) return;
 

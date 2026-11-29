@@ -29,7 +29,7 @@ Nueva Casa Iglesia
         <input
             id="nombre_casa"
             name="nombre_casa"
-            value="{{ old('nombre_casa') }}"
+            value="{{ \App\Support\CamposFormulario::texto('nombre_casa') }}"
             maxlength="100"
             required
         >
@@ -38,7 +38,7 @@ Nueva Casa Iglesia
         <input
             id="direccion"
             name="direccion"
-            value="{{ old('direccion') }}"
+            value="{{ \App\Support\CamposFormulario::texto('direccion') }}"
             maxlength="200"
             required
         >

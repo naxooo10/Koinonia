@@ -48,7 +48,7 @@ Editar usuario
                     name="nombre"
                     type="text"
                     maxlength="100"
-                    value="{{ old('nombre', $usuario->nombre) }}"
+                    value="{{ \App\Support\CamposFormulario::texto('nombre', $usuario->nombre) }}"
                     required
                 >
             </div>
@@ -60,11 +60,12 @@ Editar usuario
                     name="email"
                     type="email"
                     maxlength="100"
-                    value="{{ old('email', $usuario->email) }}"
+                    value="{{ \App\Support\CamposFormulario::texto('email', $usuario->email) }}"
                     required
                 >
             </div>
 
+            @unless(config('etapa3.email_login'))
             <div class="campo">
                 <label for="password">Nueva contraseña (opcional)</label>
                 <p id="ayuda-password" class="ayuda">
@@ -83,6 +84,7 @@ Editar usuario
                     aria-describedby="ayuda-password"
                 >
             </div>
+            @endunless
 
             <div class="campo">
                 <label for="id_rol">Rol</label>

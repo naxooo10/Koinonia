@@ -223,3 +223,18 @@
 .login-form-card .login-alterno a:hover,
 .login-form-card .login-alterno a:focus-visible { text-decoration: underline; }
 .login-form-card .login-ayuda { display: block; margin-top: 7px; font-size: 12px; line-height: 1.5; color: #8496a9; }
+
+.login-form-card > p, .descripcion-pagina, .pagina-contenido .ayuda, .ui-error-card p { color: #465e75; }
+.pagina-contenido .tabla-ui { max-width: 100%; overflow-x: auto; }
+@media (max-width: 850px) {
+    body.login-pagina { min-width: 0; }
+    .login-layout { display: block; max-width: 34rem; min-height: auto; padding: 20px 14px; }
+    .login-form-card { padding: 24px 18px; }
+    .login-visual { display: none; }
+    .pagina-contenido form#filtros, .pagina-contenido .resumen { grid-template-columns: minmax(0, 1fr); }
+    .pagina-contenido fieldset, .pagina-contenido input, .pagina-contenido select { min-width: 0; max-width: 100%; }
+    .pagina-contenido form, .pagina-contenido .acciones, .ui-error-acciones { flex-wrap: wrap; }
+    .ui-error-card { padding: 24px 16px; }
+}
+
+.login-form-card button[type="submit"], .pagina-contenido .ui-primario { background-color: #1263bc; }

@@ -75,6 +75,10 @@ class PerfilController extends Controller
             ]
         );
 
+        if (config('etapa3.email_login') && $datos['email'] !== $request->user()->email) {
+            throw ValidationException::withMessages(['email' => 'Contacta con la administración para cambiar tu correo.']);
+        }
+
         $correoEnUso = DB::connection('mongodb')
             ->table('usuarios')
             ->where('email', $datos['email'])
@@ -101,6 +105,7 @@ class PerfilController extends Controller
 
     public function updatePassword(Request $request)
     {
+        abort_if(config('etapa3.email_login'), 404);
         $id = (int) $request->user()->getAuthIdentifier();
 
         $datos = $request->validate(

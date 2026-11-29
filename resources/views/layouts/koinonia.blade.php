@@ -14,9 +14,8 @@
         request()->is('panel/reuniones', 'informes/reuniones', 'reuniones', 'reuniones/*') => 'reuniones',
         request()->is('eventos', 'eventos/*') => 'eventos',
         request()->is('materiales', 'materiales/*') => 'materiales',
-        request()->is('panel/consultas', 'etapa1/consultas/*') => 'consultas',
-        request()->is('etapa1/sql', 'etapa1/sql/*') => 'ejercicios',
         request()->is('perfil', 'perfil/*') => 'perfil',
+        request()->is('incidencias') => 'incidencias',
         default => 'panel',
     };
     $enlacesDeNavegacion = [
@@ -24,13 +23,12 @@
     ];
     if ($esAdminDeCuenta) {
         $enlacesDeNavegacion = array_merge($enlacesDeNavegacion, [
-            ['icono' => 'home', 'titulo' => 'Casas Iglesias', 'href' => '/panel/casas', 'seccion' => 'casas'],
+            ['icono' => 'church', 'titulo' => 'Casas Iglesias', 'href' => '/panel/casas', 'seccion' => 'casas'],
             ['icono' => 'users', 'titulo' => 'Usuarios', 'href' => '/panel/usuarios', 'seccion' => 'usuarios'],
+                ['icono' => 'help', 'titulo' => 'Problemas reportados', 'href' => '/incidencias', 'seccion' => 'incidencias'],
             ['icono' => 'chart', 'titulo' => 'Informes de reuniones', 'href' => '/panel/reuniones', 'seccion' => 'reuniones'],
             ['icono' => 'calendar', 'titulo' => 'Eventos', 'href' => '/eventos', 'seccion' => 'eventos'],
             ['icono' => 'folder', 'titulo' => 'Materiales', 'href' => '/materiales', 'seccion' => 'materiales'],
-            ['icono' => 'database', 'titulo' => 'Consultas MongoDB', 'href' => '/panel/consultas', 'seccion' => 'consultas'],
-            ['icono' => 'layers', 'titulo' => 'Ejercicios MongoDB', 'href' => '/etapa1/sql', 'seccion' => 'ejercicios'],
         ]);
     } elseif ($esLiderDeCuenta) {
         $enlacesDeNavegacion = array_merge($enlacesDeNavegacion, [
@@ -43,6 +41,7 @@
         $enlacesDeNavegacion = array_merge($enlacesDeNavegacion, [
             ['icono' => 'users', 'titulo' => 'Mis Casas Iglesias', 'href' => '/panel#mis-casas', 'seccion' => 'casas'],
             ['icono' => 'calendar', 'titulo' => 'Eventos', 'href' => '/eventos', 'seccion' => 'eventos'],
+            ['icono' => 'folder', 'titulo' => 'Materiales', 'href' => '/materiales', 'seccion' => 'materiales'],
         ]);
     }
 @endphp
@@ -74,7 +73,6 @@
                 </a>
             @endforeach
         </nav>
-        <div class="lateral-inferior"><blockquote class="cita-lateral">“Porque donde dos o tres se reúnen en mi nombre, allí estoy yo con ellos.”<cite>Mateo 18:20</cite></blockquote><p class="pie-lateral">Más personas, más comunidad.</p></div>
     </aside>
 
     <div class="zona-principal">
@@ -87,11 +85,10 @@
         </header>
 
         <main id="contenido" class="interior-main" tabindex="-1">
-            <header class="encabezado-pagina"><span class="encabezado-icono"><svg class="icono"><use href="#i-@yield('icono', 'home')"/></svg></span><div><p class="sobre-titulo">TU COMUNIDAD, MÁS CERCA</p><h1>@yield('encabezado')</h1><p class="descripcion-pagina">@yield('descripcion')</p></div></header>
+            <header class="encabezado-pagina"><span class="encabezado-icono"><svg class="icono"><use href="#i-@yield('icono', 'home')"/></svg></span><div><h1>@yield('encabezado')</h1><p class="descripcion-pagina">@yield('descripcion')</p></div></header>
             <div class="pagina-contenido @yield('tipo', 'listado-ui')">
                 @yield('contenido')
             </div>
-            <footer class="pie-panel"><span>Koinonía · Personas, Casas y propósito.</span><span>{{ $rolDeNavegacion }}</span></footer>
         </main>
     </div>
     @stack('scripts')

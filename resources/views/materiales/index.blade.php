@@ -90,7 +90,7 @@ Materiales de estudio
                     <form data-ui-peligro
                         method="POST"
                         action="/materiales/{{ $material->id_material }}"
-                        onsubmit="return confirm('¿Quieres eliminar este material y su archivo?');"
+                        data-confirmar="¿Quieres eliminar este material y su archivo?"
                     >
                         @csrf
                         @method('DELETE')

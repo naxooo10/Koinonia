@@ -12,7 +12,7 @@
             elemento.hidden = !coincide;
             if (coincide) visibles++;
         }
-        estadoBusqueda.textContent = texto ? (visibles ? `${visibles} coincidencia(s) en este panel.` : 'No hay coincidencias en este panel. Prueba otro nombre.') : '';
+        estadoBusqueda.textContent = texto ? (visibles ? `Resultados: ${visibles}.` : 'No hay coincidencias en este panel. Prueba otro nombre.') : '';
     });
 
     const ayuda = document.getElementById('ayuda-panel');

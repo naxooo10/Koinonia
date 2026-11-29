@@ -159,22 +159,12 @@ class PanelController extends Controller
         }
 
         $navegacion = $this->navegacion($nombreRol);
-        $modulos = $esAdministrador ? [
-            ['icono' => 'home', 'color' => 'azul', 'titulo' => 'Casas Iglesias', 'texto' => 'Gestiona las Casas y sus líderes responsables.', 'href' => '/panel/casas'],
-            ['icono' => 'users', 'color' => 'violeta', 'titulo' => 'Usuarios', 'texto' => 'Administra personas, roles y pertenencias.', 'href' => '/panel/usuarios'],
-            ['icono' => 'chart', 'color' => 'verde', 'titulo' => 'Informes', 'texto' => 'Consulta reuniones, asistencia y justificaciones.', 'href' => '/panel/reuniones'],
-            ['icono' => 'calendar', 'color' => 'ambar', 'titulo' => 'Eventos', 'texto' => 'Organiza encuentros para tu comunidad.', 'href' => '/eventos'],
-            ['icono' => 'folder', 'color' => 'violeta', 'titulo' => 'Materiales', 'texto' => 'Comparte y organiza recursos de estudio.', 'href' => '/materiales'],
-            ['icono' => 'database', 'color' => 'cian', 'titulo' => 'Consultas', 'texto' => 'Explora las cuatro consultas de MongoDB.', 'href' => '/panel/consultas'],
-        ] : [];
-
         $acciones = $esAdministrador ? [
             ['icono' => 'user-plus', 'color' => 'azul', 'titulo' => 'Nuevo usuario', 'texto' => 'Registrar una persona', 'href' => '/usuarios/crear'],
-            ['icono' => 'home', 'color' => 'violeta', 'titulo' => 'Nueva Casa Iglesia', 'texto' => 'Crear una comunidad', 'href' => '/casas/crear'],
+            ['icono' => 'church', 'color' => 'violeta', 'titulo' => 'Nueva Casa Iglesia', 'texto' => 'Crear una comunidad', 'href' => '/casas/crear'],
             ['icono' => 'calendar', 'color' => 'ambar', 'titulo' => 'Crear evento', 'texto' => 'Organizar un encuentro', 'href' => '/eventos/crear'],
             ['icono' => 'folder', 'color' => 'violeta', 'titulo' => 'Subir material', 'texto' => 'Compartir un recurso', 'href' => '/materiales/crear'],
             ['icono' => 'chart', 'color' => 'verde', 'titulo' => 'Ver informes', 'texto' => 'Revisar la asistencia', 'href' => '/panel/reuniones'],
-            ['icono' => 'database', 'color' => 'cian', 'titulo' => 'Ejercicios MongoDB', 'texto' => 'Colección de demostración', 'href' => '/etapa1/sql'],
         ] : ($esLider ? [
             ['icono' => 'calendar', 'color' => 'azul', 'titulo' => 'Registrar reunión', 'texto' => 'Fecha, tema y asistencia', 'href' => '/reuniones/crear'],
             ['icono' => 'check', 'color' => 'verde', 'titulo' => 'Mis reuniones', 'texto' => 'Consultar y editar registros', 'href' => '/reuniones'],
@@ -203,7 +193,7 @@ class PanelController extends Controller
                 : number_format(100 * (int) $asistencia[0]['presentes'] / $totalAsistencia, 0, ',', '.') . '%';
             $estadisticas = [
                 ['icono' => 'users', 'color' => 'azul', 'valor' => $conexion->table('usuarios')->count(), 'titulo' => 'Usuarios', 'nota' => 'Total de personas registradas'],
-                ['icono' => 'home', 'color' => 'violeta', 'valor' => $casas->count(), 'titulo' => 'Casas Iglesias', 'nota' => count($idsActivas) . ' activas'],
+                ['icono' => 'church', 'color' => 'violeta', 'valor' => $casas->count(), 'titulo' => 'Casas Iglesias', 'nota' => count($idsActivas) . ' activas'],
                 ['icono' => 'calendar', 'color' => 'cian', 'valor' => $conexion->table('reuniones')->count(), 'titulo' => 'Reuniones', 'nota' => 'Total de reuniones registradas'],
                 ['icono' => 'chart', 'color' => 'verde', 'valor' => $porcentaje, 'titulo' => 'Presencias registradas', 'nota' => 'Sobre presentes, ausentes y pendientes'],
             ];
@@ -221,12 +211,11 @@ class PanelController extends Controller
 
         $iniciales = Str::of($usuario->nombre)->trim()->explode(' ')
             ->filter()->take(2)->map(fn ($parte) => Str::upper(Str::substr($parte, 0, 1)))->implode('');
-        $primerNombre = Str::of($usuario->nombre)->trim()->before(' ')->toString();
 
         return view('panel.inicio', compact(
             'usuario', 'nombreRol', 'esAdministrador', 'esLider', 'casasPanel',
-            'agenda', 'proximaReunion', 'navegacion', 'modulos', 'acciones',
-            'estadisticas', 'recientes', 'iniciales', 'primerNombre'
+            'agenda', 'proximaReunion', 'navegacion', 'acciones',
+            'estadisticas', 'recientes', 'iniciales'
         ));
     }
 
@@ -246,13 +235,12 @@ class PanelController extends Controller
         $inicio = [['icono' => 'home', 'titulo' => $rol === 'Administrador' ? 'Panel administrativo' : 'Inicio', 'href' => '/panel']];
         return array_merge($inicio, match ($rol) {
             'Administrador' => [
-                ['icono' => 'home', 'titulo' => 'Casas Iglesias', 'href' => '/panel/casas'],
+                ['icono' => 'church', 'titulo' => 'Casas Iglesias', 'href' => '/panel/casas'],
                 ['icono' => 'users', 'titulo' => 'Usuarios', 'href' => '/panel/usuarios'],
+                ['icono' => 'help', 'titulo' => 'Problemas reportados', 'href' => '/incidencias'],
                 ['icono' => 'chart', 'titulo' => 'Informes de reuniones', 'href' => '/panel/reuniones'],
                 ['icono' => 'calendar', 'titulo' => 'Eventos', 'href' => '/eventos'],
                 ['icono' => 'folder', 'titulo' => 'Materiales', 'href' => '/materiales'],
-                ['icono' => 'database', 'titulo' => 'Consultas MongoDB', 'href' => '/panel/consultas'],
-                ['icono' => 'layers', 'titulo' => 'Ejercicios MongoDB', 'href' => '/etapa1/sql'],
             ],
             'Líder' => [
                 ['icono' => 'users', 'titulo' => 'Mis Casas Iglesias', 'href' => '#mis-casas'],
@@ -265,6 +253,7 @@ class PanelController extends Controller
             default => [
                 ['icono' => 'users', 'titulo' => 'Mis Casas Iglesias', 'href' => '#mis-casas'],
                 ['icono' => 'calendar', 'titulo' => 'Eventos', 'href' => '/eventos'],
+                ['icono' => 'folder', 'titulo' => 'Materiales', 'href' => '/materiales'],
                 ['icono' => 'clock', 'titulo' => 'Próximas actividades', 'href' => '#agenda'],
             ],
         });
