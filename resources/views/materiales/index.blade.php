@@ -15,6 +15,7 @@ Materiales de estudio
 
         @if ($esAdministrador)
             <a href="/materiales/crear">+ Subir material</a>
+            <a href="/materiales/categorias">Gestionar categorías</a>
         @endif
     </nav>
 

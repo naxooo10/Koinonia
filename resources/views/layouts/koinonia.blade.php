@@ -13,6 +13,7 @@
         request()->is('panel/usuarios', 'usuarios', 'usuarios/*') => 'usuarios',
         request()->is('panel/reuniones', 'informes/reuniones', 'reuniones', 'reuniones/*') => 'reuniones',
         request()->is('eventos', 'eventos/*') => 'eventos',
+        request()->is('materiales/categorias') => 'categorias',
         request()->is('materiales', 'materiales/*') => 'materiales',
         request()->is('perfil', 'perfil/*') => 'perfil',
         request()->is('incidencias') => 'incidencias',
@@ -29,6 +30,7 @@
             ['icono' => 'chart', 'titulo' => 'Informes de reuniones', 'href' => '/panel/reuniones', 'seccion' => 'reuniones'],
             ['icono' => 'calendar', 'titulo' => 'Eventos', 'href' => '/eventos', 'seccion' => 'eventos'],
             ['icono' => 'folder', 'titulo' => 'Materiales', 'href' => '/materiales', 'seccion' => 'materiales'],
+            ['icono' => 'layers', 'titulo' => 'Categorías de materiales', 'href' => '/materiales/categorias', 'seccion' => 'categorias'],
         ]);
     } elseif ($esLiderDeCuenta) {
         $enlacesDeNavegacion = array_merge($enlacesDeNavegacion, [

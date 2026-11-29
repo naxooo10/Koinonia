@@ -14,7 +14,11 @@ return [
     |
     */
 
-    'default' => env('APP_ENV', 'production') === 'production' ? 'smtp' : env('MAIL_MAILER', 'log'),
+    // En producción solo se admite SMTP o la API HTTP de Brevo (necesaria en Render Free,
+    // que bloquea los puertos SMTP). Fuera de producción se respeta MAIL_MAILER.
+    'default' => env('APP_ENV', 'production') === 'production'
+        ? (env('MAIL_MAILER') === 'brevo' ? 'brevo' : 'smtp')
+        : env('MAIL_MAILER', 'log'),
 
     /*
     |--------------------------------------------------------------------------
@@ -59,6 +63,11 @@ return [
             // 'client' => [
             //     'timeout' => 5,
             // ],
+        ],
+
+        'brevo' => [
+            'transport' => 'brevo',
+            'key' => env('BREVO_API_KEY'),
         ],
 
         'resend' => [

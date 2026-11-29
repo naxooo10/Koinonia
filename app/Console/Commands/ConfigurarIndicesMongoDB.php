@@ -65,6 +65,13 @@ class ConfigurarIndicesMongoDB extends Command
                     'name' => 'materiales_categoria',
                 ],
             ],
+            [
+                'coleccion' => 'materiales_estudio',
+                'campos' => ['id_categoria' => 1],
+                'opciones' => [
+                    'name' => 'materiales_id_categoria',
+                ],
+            ],
         ];
 
         foreach ($indices as $indice) {

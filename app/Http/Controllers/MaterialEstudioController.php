@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CategoriasMateriales;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -9,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use MongoDB\BSON\UTCDateTime;
 use MongoDB\Collection;
 use MongoDB\Operation\FindOneAndUpdate;
@@ -26,21 +28,47 @@ class MaterialEstudioController extends Controller
 
         $categoriaSeleccionada = $datos['categoria'] ?? '';
 
-        $categorias = DB::connection('mongodb')
+        // Categorías actuales (SQL). Si la base SQL no responde, se usa el texto guardado en MongoDB.
+        $categoriasSql = CategoriasMateriales::porIdSiDisponible();
+
+        // Materiales antiguos: categoría escrita como texto y sin id_categoria.
+        $categoriasAntiguas = DB::connection('mongodb')
             ->table('materiales_estudio')
-            ->select('categoria')
-            ->get()
+            ->whereNull('id_categoria')
+            ->get(['categoria'])
             ->pluck('categoria')
-            ->filter()
-            ->unique()
-            ->sort()
+            ->filter(fn ($texto) => is_string($texto) && $texto !== '');
+
+        $categorias = collect($categoriasSql?->pluck('nombre') ?? [])
+            ->merge($categoriasAntiguas)
+            ->unique(fn ($nombre) => mb_strtolower($nombre))
+            ->sort(fn ($a, $b) => strcasecmp($a, $b))
             ->values();
 
         $consulta = DB::connection('mongodb')
             ->table('materiales_estudio');
 
         if ($categoriaSeleccionada !== '') {
-            $consulta->where('categoria', $categoriaSeleccionada);
+            $categoriaSql = $categoriasSql?->first(
+                fn ($categoria) => mb_strtolower($categoria->nombre) === mb_strtolower($categoriaSeleccionada)
+            );
+
+            if ($categoriaSql !== null) {
+                // Materiales enlazados por id + materiales antiguos con el mismo texto.
+                $idCategoria = (int) $categoriaSql->id;
+                $consulta->where(function ($filtro) use ($idCategoria, $categoriaSql) {
+                    $filtro->where('id_categoria', $idCategoria)
+                        ->orWhere(function ($antiguos) use ($categoriaSql) {
+                            $antiguos->whereNull('id_categoria')
+                                ->where('categoria', $categoriaSql->nombre);
+                        });
+                });
+            } elseif ($categoriasSql === null) {
+                $consulta->where('categoria', $categoriaSeleccionada);
+            } else {
+                $consulta->whereNull('id_categoria')
+                    ->where('categoria', $categoriaSeleccionada);
+            }
         }
 
         $materiales = $consulta
@@ -49,13 +77,13 @@ class MaterialEstudioController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $materiales->getCollection()->transform(function ($material) {
+        $materiales->getCollection()->transform(function ($material) use ($categoriasSql) {
             $ruta = (string) ($material->url_archivo ?? '');
 
             return (object) [
                 'id_material' => (int) $material->id,
                 'titulo' => $material->titulo,
-                'categoria' => $material->categoria,
+                'categoria' => $this->nombreCategoria($material, $categoriasSql),
                 'fecha_subida' => $this->formatearFecha(
                     $material->fecha_subida ?? null
                 ),
@@ -80,15 +108,18 @@ class MaterialEstudioController extends Controller
         $this->exigirAdministrador($request);
 
         $material = null;
+        $categorias = CategoriasMateriales::todas();
+        $categoriaAntigua = null;
 
-        return view('materiales.formulario', compact('material'));
+        return view('materiales.formulario', compact('material', 'categorias', 'categoriaAntigua'));
     }
 
     public function store(Request $request)
     {
         $this->exigirAdministrador($request);
 
-        $datos = $request->validate($this->reglas(true));
+        $datos = $request->validate($this->reglas(true, false));
+        $categoria = $this->categoriaSeleccionada($datos['id_categoria']);
 
         $disco = config('etapa3.materials_disk');
         $ruta = $request->file('archivo')->store('materiales_estudio', $disco);
@@ -105,7 +136,9 @@ class MaterialEstudioController extends Controller
                 ->insert([
                     '_id' => $this->siguienteIdMaterial(),
                     'titulo' => $datos['titulo'],
-                    'categoria' => $datos['categoria'],
+                    'id_categoria' => (int) $categoria->id,
+                    // Copia del nombre al guardar: respaldo si la base SQL no responde.
+                    'categoria' => $categoria->nombre,
                     'url_archivo' => $ruta,
                     'disco_archivo' => $disco,
                     'fecha_subida' => new UTCDateTime(
@@ -134,7 +167,19 @@ class MaterialEstudioController extends Controller
         $material = $this->obtenerMaterial($id);
         $material->id_material = (int) $material->id;
 
-        return view('materiales.formulario', compact('material'));
+        $categorias = CategoriasMateriales::todas();
+        $categoriaAntigua = null;
+
+        if (! isset($material->id_categoria)) {
+            // Material antiguo: se preselecciona la categoría SQL con el mismo nombre, si existe.
+            $categoriaAntigua = (string) ($material->categoria ?? '');
+            $coincidencia = $categorias->first(
+                fn ($categoria) => mb_strtolower($categoria->nombre) === mb_strtolower($categoriaAntigua)
+            );
+            $material->id_categoria_sugerida = $coincidencia?->id;
+        }
+
+        return view('materiales.formulario', compact('material', 'categorias', 'categoriaAntigua'));
     }
 
     public function update(Request $request, int $id)
@@ -142,12 +187,19 @@ class MaterialEstudioController extends Controller
         $this->exigirAdministrador($request);
 
         $material = $this->obtenerMaterial($id);
-        $datos = $request->validate($this->reglas(false));
+        $esAntiguo = ! isset($material->id_categoria);
+        $datos = $request->validate($this->reglas(false, $esAntiguo));
 
         $cambios = [
             'titulo' => $datos['titulo'],
-            'categoria' => $datos['categoria'],
         ];
+
+        // Un material antiguo puede conservar su categoría de texto si no se elige una nueva.
+        if (($datos['id_categoria'] ?? null) !== null) {
+            $categoria = $this->categoriaSeleccionada($datos['id_categoria']);
+            $cambios['id_categoria'] = (int) $categoria->id;
+            $cambios['categoria'] = $categoria->nombre;
+        }
 
         $rutaNueva = null;
         $discoNuevo = config('etapa3.materials_disk');
@@ -331,18 +383,52 @@ class MaterialEstudioController extends Controller
         return $material;
     }
 
-    private function reglas(bool $archivoObligatorio): array
+    private function reglas(bool $archivoObligatorio, bool $permiteConservarCategoria): array
     {
         return [
             'titulo' => ['required', 'string', 'max:150'],
-            'categoria' => ['required', 'string', 'max:100'],
+            'id_categoria' => [
+                $permiteConservarCategoria ? 'nullable' : 'required',
+                'integer',
+                'min:1',
+            ],
             'archivo' => [
                 $archivoObligatorio ? 'required' : 'nullable',
                 'file',
                 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,mp3',
-                'max:30720',
+                'max:153600',
             ],
         ];
+    }
+
+    private function categoriaSeleccionada(int|string $id): object
+    {
+        $categoria = CategoriasMateriales::buscar((int) $id);
+
+        if ($categoria === null) {
+            throw ValidationException::withMessages([
+                'id_categoria' => 'La categoría seleccionada no existe.',
+            ]);
+        }
+
+        return $categoria;
+    }
+
+    /**
+     * Nombre visible: el actual en SQL si el material tiene id_categoria;
+     * si no (material antiguo) o si SQL no responde, el texto guardado en MongoDB.
+     */
+    private function nombreCategoria(object $material, $categoriasSql): string
+    {
+        $idCategoria = isset($material->id_categoria) ? (int) $material->id_categoria : null;
+
+        if ($idCategoria !== null && $categoriasSql !== null && $categoriasSql->has($idCategoria)) {
+            return $categoriasSql->get($idCategoria)->nombre;
+        }
+
+        $texto = $material->categoria ?? null;
+
+        return is_string($texto) && $texto !== '' ? $texto : 'Sin categoría';
     }
 
     private function rutaValida(string $ruta): bool
