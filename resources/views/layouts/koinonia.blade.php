@@ -54,7 +54,8 @@
     <title>@yield('titulo', 'Koinonía') | Koinonía</title>
     <link rel="stylesheet" href="{{ asset('css/koinonia-panel.css') }}?v=4">
     <link rel="stylesheet" href="{{ asset('css/koinonia-interior.css') }}?v=2">
-    <script src="{{ asset('js/koinonia-interior.js') }}?v=1" defer></script>
+    <script src="{{ asset('js/menu-lateral.js') }}" defer></script>
+    <script src="{{ asset('js/koinonia-interior.js') }}?v=2" defer></script>
     @stack('estilos')
 </head>
 <body class="koinonia-exterior">

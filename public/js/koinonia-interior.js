@@ -1,13 +1,6 @@
 (() => {
     'use strict';
 
-    const botonMenu = document.querySelector('[data-ui-menu]');
-    botonMenu?.addEventListener('click', () => {
-        const contraido = document.body.classList.toggle('menu-compacto');
-        botonMenu.setAttribute('aria-expanded', String(!contraido));
-        botonMenu.setAttribute('aria-label', contraido ? 'Expandir menú' : 'Contraer menú');
-    });
-
     const perfil = document.querySelector('.perfil');
     document.addEventListener('click', evento => {
         if (perfil && !perfil.contains(evento.target)) perfil.open = false;
