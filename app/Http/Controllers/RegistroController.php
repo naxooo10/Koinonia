@@ -102,6 +102,8 @@ class RegistroController extends Controller
             throw $error;
         }
 
+        app(\App\Services\AvisosCuentas::class)->solicitudNueva($datos['nombre'], $datos['email']);
+
         return redirect('/login')->with(
             'exito',
             'Tu cuenta se creó correctamente como Participante. Podrás entrar cuando la administración apruebe tu cuenta.'
