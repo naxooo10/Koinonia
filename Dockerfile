@@ -19,7 +19,7 @@ RUN apt-get update \
     && sed -ri 's!/var/www/html!/var/www/html/public!g' /etc/apache2/sites-available/*.conf \
     && printf '<Directory /var/www/html/public>\nAllowOverride All\nRequire all granted\n</Directory>\n' > /etc/apache2/conf-available/koinonia.conf \
     && a2enconf koinonia \
-    && printf 'expose_php=Off\ndisplay_errors=Off\nzend.exception_ignore_args=On\nupload_max_filesize=30M\npost_max_size=32M\n' > /usr/local/etc/php/conf.d/koinonia.ini \
+    && printf 'expose_php=Off\ndisplay_errors=Off\nzend.exception_ignore_args=On\nupload_max_filesize=150M\npost_max_size=160M\nmax_input_time=300\n' > /usr/local/etc/php/conf.d/koinonia.ini \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CasaIglesiaController;
+use App\Http\Controllers\CategoriaMaterialController;
 use App\Http\Controllers\EventoController;
 use App\Http\Controllers\InformeReunionController;
 use App\Http\Controllers\MaterialEstudioController;
@@ -195,6 +196,19 @@ Route::middleware(['auth', 'sesion.jwt'])->group(function () {
             UsuarioController::class,
             'activate',
         ]);
+
+        // Categorías de materiales (SQL). Interfaz con formularios y API REST JSON.
+        // Ambas usan sesión, CSRF y el rol Administrador del grupo.
+        Route::get('/materiales/categorias', [CategoriaMaterialController::class, 'index']);
+        Route::post('/materiales/categorias', [CategoriaMaterialController::class, 'store']);
+        Route::patch('/materiales/categorias/{id}', [CategoriaMaterialController::class, 'update']);
+        Route::delete('/materiales/categorias/{id}', [CategoriaMaterialController::class, 'destroy']);
+
+        Route::get('/api/categorias-materiales', [CategoriaMaterialController::class, 'index']);
+        Route::post('/api/categorias-materiales', [CategoriaMaterialController::class, 'store']);
+        Route::get('/api/categorias-materiales/{id}', [CategoriaMaterialController::class, 'show']);
+        Route::patch('/api/categorias-materiales/{id}', [CategoriaMaterialController::class, 'update']);
+        Route::delete('/api/categorias-materiales/{id}', [CategoriaMaterialController::class, 'destroy']);
 
         Route::get('/materiales/crear', [
             MaterialEstudioController::class,

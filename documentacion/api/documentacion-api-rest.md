@@ -1,6 +1,6 @@
 # Koinonía — Documentación de servicios HTTP y API REST
 
-Entrega 2 · Versión documental 1.0 · 3 de noviembre de 2026
+Entrega 3 · Versión documental 2.0 · 29 de noviembre de 2026
 
 ## 1. Introducción y alcance
 
@@ -244,15 +244,40 @@ El listado muestra fechas y horas de Santiago; no filtra exclusivamente eventos 
 | Campo | Reglas |
 | --- | --- |
 | `titulo` | Obligatorio al crear y editar, texto, máximo 150 |
-| `categoria` | Obligatoria al crear y editar, texto, máximo 100 |
-| `archivo` | Obligatorio al crear; opcional al editar; máximo 10240 KB |
+| `id_categoria` | Obligatorio al crear: ID de una categoría existente en SQL (`categorias_materiales`). Al editar es obligatorio, salvo en materiales antiguos con la categoría como texto: si se envía vacío, conservan ese texto |
+| `archivo` | Obligatorio al crear; opcional al editar; máximo 153600 KB (150 MB) |
 | Formatos admitidos | `pdf`, `doc`, `docx`, `ppt`, `pptx`, `xls`, `xlsx`, `txt`, sujetos a validación de tipo de archivo |
 
-El filtro de categoría es una coincidencia exacta, opcional, de máximo 100 caracteres. El listado se ordena por fecha de subida e ID descendentes. No devuelve JSON por solicitar `Accept: application/json`.
+El filtro `categoria` recibe un nombre (máximo 100 caracteres). Si coincide con una categoría SQL, sin distinguir mayúsculas, devuelve los materiales con ese `id_categoria` y también los antiguos sin `id_categoria` cuyo texto sea igual. Si no coincide, filtra los materiales antiguos por su texto exacto. El nombre visible es siempre el actual en SQL; si la base SQL no responde, se muestra el texto guardado en MongoDB. El listado se ordena por fecha de subida e ID descendentes. No devuelve JSON por solicitar `Accept: application/json`.
 
 Los archivos se guardan en el disco `local`, bajo `storage/app/private/materiales_estudio`; MongoDB almacena la ruta relativa y los metadatos. El cliente no elige `url_archivo` ni `id_admin`. La descarga pasa por autorización y valida el patrón de la ruta. Devuelve un nombre derivado del título y `X-Content-Type-Options: nosniff`.
 
 Si el archivo no existe, la descarga devuelve `404`. Al reemplazar, se guarda el nuevo archivo, se actualiza MongoDB y después se elimina el anterior. Si falla la escritura en MongoDB, se intenta eliminar el nuevo archivo. La fecha de subida original no cambia al editar. Al eliminar se borra el documento y se intenta eliminar su archivo.
+
+### 3.8.1. Categorías de materiales (API REST en SQL)
+
+Las categorías viven en la tabla SQL `categorias_materiales` (`id`, `nombre` único de hasta 100 caracteres, `descripcion` opcional de hasta 500, `created_at`, `updated_at`). Los materiales siguen en MongoDB y guardan `id_categoria`, que apunta a la tabla SQL, más una copia del nombre en `categoria` tomada al guardar.
+
+Las rutas están en `routes/web.php`, dentro del grupo `auth` + `sesion.jwt` + `rol:Administrador`. Usan la misma sesión y el mismo CSRF que el resto de la app, así que no hay token de API aparte. Las operaciones de escritura deben enviar `X-CSRF-TOKEN` con el token de la sesión. Se respeta el prefijo `/api` que pide la rúbrica, y las excepciones de `bootstrap/app.php` ya responden en JSON para `api/*`.
+
+| Método | Ruta | Cuerpo JSON | Éxito | Errores |
+| --- | --- | --- | --- | --- |
+| GET | `/api/categorias-materiales` | — | `200` `{fuente, total, data[]}` | `401`, `403` |
+| GET | `/api/categorias-materiales/{id}` | — | `200` `{fuente, data}` | `401`, `403`, `404` |
+| POST | `/api/categorias-materiales` | `nombre` (obligatorio, 2–100), `descripcion` (opcional, ≤500) | `201` + `Location` | `401`, `403`, `419`, `422` |
+| PATCH | `/api/categorias-materiales/{id}` | `nombre` y/o `descripcion` | `200` | `401`, `403`, `404`, `419`, `422` |
+| DELETE | `/api/categorias-materiales/{id}` | — | `204` sin cuerpo | `401`, `403`, `404`, `409`, `419` |
+
+Cada categoría devuelve `id`, `nombre`, `descripcion`, `materiales_asociados`, `creada_en` y `actualizada_en`.
+
+Reglas:
+
+- **Nombres duplicados:** se rechazan con `422` sin distinguir mayúsculas. Los espacios repetidos se reducen a uno. El índice único de MySQL respalda la regla si dos peticiones llegan al mismo tiempo.
+- **Categoría en uso:** antes de eliminar se cuentan los materiales de MongoDB con ese `id_categoria`. Si hay alguno, responde `409` con `materiales_asociados` y no borra nada. Los materiales antiguos que solo tienen el texto no bloquean la eliminación y conservan su texto. Como son dos motores distintos, la comprobación y el borrado no forman una transacción.
+- **Renombrar:** cambia solo la fila SQL. Los materiales enlazados muestran el nombre nuevo, porque se resuelve por `id_categoria`. El campo `categoria` de MongoDB no se reescribe: queda como copia histórica y respaldo.
+- **`419`:** Laravel responde así cuando falta el token CSRF o venció. Es el comportamiento estándar de la app y no se cambió.
+
+La interfaz `/materiales/categorias` usa el mismo controlador mediante formularios: `POST /materiales/categorias`, `PATCH /materiales/categorias/{id}` y `DELETE /materiales/categorias/{id}`, que responden con redirecciones y avisos.
 
 ### 3.9. Ejercicios MongoDB
 
@@ -494,8 +519,8 @@ La aplicación fuerza excepciones JSON en `/informes/reuniones`, en rutas `api/*
 | API general | No hay un límite global adicional declarado en estas rutas |
 | Paginación HTML | 15 registros por página en reuniones del Líder, eventos y materiales |
 | Listas JSON | Roles, Casas, usuarios, informes y consultas sin paginación implementada |
-| Archivo individual | Validación Laravel: máximo 10240 KB |
-| PHP en el entorno revisado | `upload_max_filesize=10M`, `post_max_size=12M`; son valores de ese entorno y pueden variar en otro servidor |
+| Archivo individual | Validación Laravel: máximo 153600 KB (150 MB) |
+| PHP del servidor | Debe permitir al menos `upload_max_filesize=150M` y `post_max_size=160M`; con valores menores PHP rechaza el archivo antes de Laravel y se muestra «No pudimos recibir el archivo» |
 | Directorio temporal de carga | Debe existir y ser escribible por PHP antes de que Laravel reciba el archivo |
 | Cuota total de almacenamiento | No se implementa una cuota por usuario ni un límite acumulado de materiales |
 

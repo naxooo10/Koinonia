@@ -172,15 +172,21 @@ class Etapa3Test extends TestCase
         $request->setLaravelSession(session()->driver());
         app(SesionJwt::class)->emitir($request, $usuario);
 
+        $idCategoria = DB::connection($this->sql)->table('categorias_materiales')->insertGetId([
+            'nombre' => 'Guías', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
         try {
             $archivo = UploadedFile::fake()->create('guia.pdf', 20, 'application/pdf');
             $this->post('/materiales', [
                 'titulo' => $titulo,
-                'categoria' => 'Guías',
+                'id_categoria' => $idCategoria,
                 'archivo' => $archivo,
             ])->assertRedirect('/materiales');
             $material = $materiales->where('titulo', $titulo)->first();
             $this->assertSame('r2', $material->disco_archivo);
+            $this->assertSame($idCategoria, (int) $material->id_categoria);
+            $this->assertSame('Guías', $material->categoria);
             $archivos->assertExists($material->url_archivo);
             $this->get('/materiales/'.$material->id.'/descargar')->assertRedirect(
                 'https://r2.example.com/'.$material->url_archivo.'?firma=prueba'
@@ -188,7 +194,7 @@ class Etapa3Test extends TestCase
 
             $this->patch('/materiales/'.$material->id, [
                 'titulo' => $titulo,
-                'categoria' => 'Guías',
+                'id_categoria' => $idCategoria,
                 'archivo' => UploadedFile::fake()->create('guia-nueva.pdf', 22, 'application/pdf'),
             ])->assertRedirect('/materiales');
 

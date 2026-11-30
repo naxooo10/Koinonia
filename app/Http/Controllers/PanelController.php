@@ -241,6 +241,7 @@ class PanelController extends Controller
                 ['icono' => 'chart', 'titulo' => 'Informes de reuniones', 'href' => '/panel/reuniones'],
                 ['icono' => 'calendar', 'titulo' => 'Eventos', 'href' => '/eventos'],
                 ['icono' => 'folder', 'titulo' => 'Materiales', 'href' => '/materiales'],
+                ['icono' => 'layers', 'titulo' => 'Categorías de materiales', 'href' => '/materiales/categorias'],
             ],
             'Líder' => [
                 ['icono' => 'users', 'titulo' => 'Mis Casas Iglesias', 'href' => '#mis-casas'],

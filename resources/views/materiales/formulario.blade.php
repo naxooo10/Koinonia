@@ -46,18 +46,49 @@
             >
         </div>
 
-        <div class="campo">
-            <label for="categoria">Categoría</label>
+        @php
+            $categoriaElegida = (string) old(
+                'id_categoria',
+                $material->id_categoria ?? ($material->id_categoria_sugerida ?? '')
+            );
+        @endphp
 
-            <input
-                id="categoria"
-                name="categoria"
-                type="text"
-                maxlength="100"
-                placeholder="Por ejemplo: Formación"
-                value="{{ \App\Support\CamposFormulario::texto('categoria', $material->categoria ?? '') }}"
-                required
+        <div class="campo">
+            <label for="id_categoria">Categoría</label>
+
+            <select
+                id="id_categoria"
+                name="id_categoria"
+                aria-describedby="ayuda-categoria"
+                @required(! $categoriaAntigua)
             >
+                <option value="">
+                    {{ $categoriaAntigua ? 'Conservar la categoría anterior: '.$categoriaAntigua : 'Selecciona una categoría' }}
+                </option>
+
+                @foreach ($categorias as $categoria)
+                    <option
+                        value="{{ $categoria->id }}"
+                        @selected($categoriaElegida === (string) $categoria->id)
+                    >
+                        {{ $categoria->nombre }}
+                    </option>
+                @endforeach
+            </select>
+
+            <p class="ayuda" id="ayuda-categoria">
+                @if ($categorias->isEmpty())
+                    Todavía no hay categorías.
+                @endif
+                <a href="/materiales/categorias">Gestionar categorías</a>
+            </p>
+
+            @if ($categoriaAntigua)
+                <p class="ayuda">
+                    Este material tiene la categoría escrita como texto («{{ $categoriaAntigua }}»).
+                    Si eliges una categoría de la lista, quedará enlazada a ella.
+                </p>
+            @endif
         </div>
 
         <div class="campo">
@@ -76,7 +107,7 @@
 
             <p class="ayuda" id="ayuda-archivo">
                 Formatos: PDF, Word, PowerPoint, Excel, TXT o audio MP3.
-                Tamaño máximo permitido por la aplicación: 30 MiB.
+                Tamaño máximo permitido por la aplicación: 150 MB.
             </p>
 
             @if ($material)
