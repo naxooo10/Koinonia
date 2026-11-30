@@ -326,8 +326,7 @@ class UsuarioController extends Controller
 
     public function activate(int $id)
     {
-        $usuario = $this->obtenerUsuario($id);
-        $estabaPendiente = ! $usuario->estado && ! empty($usuario->pendiente_aprobacion);
+        $this->obtenerUsuario($id);
 
         DB::connection('mongodb')
             ->table('usuarios')
@@ -336,11 +335,6 @@ class UsuarioController extends Controller
                 'estado' => true,
                 'pendiente_aprobacion' => false,
             ]);
-
-        if ($estabaPendiente) {
-            app(\App\Services\AvisosCuentas::class)
-                ->cuentaAprobada((string) ($usuario->nombre ?? ''), (string) ($usuario->email ?? ''));
-        }
 
         return redirect('/panel/usuarios');
     }
