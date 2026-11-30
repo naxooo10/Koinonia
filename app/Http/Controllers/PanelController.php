@@ -172,6 +172,23 @@ class PanelController extends Controller
             ['icono' => 'folder', 'color' => 'violeta', 'titulo' => 'Materiales de estudio', 'texto' => 'Consultar y descargar', 'href' => '/materiales'],
         ] : []);
 
+        if ($esAdministrador) {
+            $solicitudes = $conexion->table('usuarios')
+                ->where('estado', false)
+                ->where('pendiente_aprobacion', true)
+                ->count();
+
+            if ($solicitudes > 0) {
+                array_unshift($acciones, [
+                    'icono' => 'user-plus',
+                    'color' => 'ambar',
+                    'titulo' => "Solicitudes por aprobar ({$solicitudes})",
+                    'texto' => 'Revisar cuentas nuevas',
+                    'href' => '/panel/usuarios',
+                ]);
+            }
+        }
+
         $estadisticas = [];
         $recientes = [];
         if ($esAdministrador) {
