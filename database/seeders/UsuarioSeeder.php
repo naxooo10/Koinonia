@@ -28,6 +28,11 @@ class UsuarioSeeder extends Seeder
                 throw new RuntimeException('El correo ya pertenece a otra cuenta o está inactivo. Revisa sus permisos desde Usuarios.');
             }
 
+            $nueva = config('app.seed_password');
+            if (config('app.seed_reset_password') && is_string($nueva) && mb_strlen($nueva) >= 8 && strlen($nueva) <= 72) {
+                $db->table('usuarios')->where('_id', $usuario->id)->update(['password' => Hash::make($nueva)]);
+            }
+
             return;
         }
 

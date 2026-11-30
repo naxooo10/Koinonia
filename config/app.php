@@ -136,5 +136,8 @@ return [
 
     'seed_admin_email' => env('SEED_ADMIN_EMAIL'),
     'seed_password' => env('SEED_PASSWORD'),
+    // Con SEED_RESET_PASSWORD=1, el seeder reemplaza la contraseña de la cuenta
+    // SEED_ADMIN_EMAIL existente por SEED_PASSWORD. Quítala después de entrar.
+    'seed_reset_password' => (bool) env('SEED_RESET_PASSWORD', false),
 
 ];
