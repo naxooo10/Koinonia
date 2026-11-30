@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Mail\CuentaAprobadaMail;
 use App\Mail\SolicitudAccesoMail;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -91,7 +90,7 @@ class AvisosCuentasTest extends TestCase
             ->where('email', $correo)->where('pendiente_aprobacion', true)->exists());
     }
 
-    public function test_aprobar_una_solicitud_avisa_a_la_persona(): void
+    public function test_aprobar_una_solicitud_activa_la_cuenta_sin_enviar_correo(): void
     {
         Mail::fake();
         $pendiente = $this->insertarUsuario(estado: false, pendiente: true);
@@ -99,20 +98,10 @@ class AvisosCuentasTest extends TestCase
 
         $this->patch("/usuarios/{$pendiente['_id']}/activar")->assertRedirect('/panel/usuarios');
 
-        Mail::assertSent(CuentaAprobadaMail::class, fn ($mail) => $mail->hasTo($pendiente['email']));
         $this->assertTrue(DB::connection('mongodb')->table('usuarios')
-            ->where('_id', $pendiente['_id'])->where('estado', true)->exists());
-    }
-
-    public function test_reactivar_una_cuenta_que_no_estaba_pendiente_no_envia_aviso(): void
-    {
-        Mail::fake();
-        $inactiva = $this->insertarUsuario(estado: false, pendiente: false);
-        $this->actuarComoAdmin();
-
-        $this->patch("/usuarios/{$inactiva['_id']}/activar")->assertRedirect('/panel/usuarios');
-
-        Mail::assertNotSent(CuentaAprobadaMail::class);
+            ->where('_id', $pendiente['_id'])->where('estado', true)
+            ->where('pendiente_aprobacion', false)->exists());
+        Mail::assertNothingSent();
     }
 
     public function test_el_panel_muestra_las_solicitudes_por_aprobar(): void
